@@ -1,68 +1,6 @@
-// package com.course_app.Course_App.Controller;
-
-// import org.springframework.beans.factory.annotation.Autowired;
-// import org.springframework.http.HttpStatus;
-// import org.springframework.http.ResponseEntity;
-// import org.springframework.security.authentication.AuthenticationManager;
-// import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-// import org.springframework.security.core.userdetails.UserDetails;
-// import org.springframework.security.crypto.password.PasswordEncoder;
-// import org.springframework.web.bind.annotation.PostMapping;
-// import org.springframework.web.bind.annotation.RequestBody;
-// import org.springframework.web.bind.annotation.RequestMapping;
-// import org.springframework.web.bind.annotation.RestController;
-
-// import com.course_app.Course_App.DTO.AuthRequest;
-// import com.course_app.Course_App.Entity.UserEntity;
-// import com.course_app.Course_App.Repo.UserRepository;
-// import com.course_app.Course_App.Service.MyUserDetailsService;
-// import com.course_app.Course_App.exception.EmailAlreadyExistsException;
-// import com.course_app.Course_App.utils.JwtUtils;
-
-// @RestController
-// @RequestMapping("/auth")
-// public class AuthController {
-
-//     @Autowired
-//     private AuthenticationManager authenticationManager;
-
-//     @Autowired
-//     private JwtUtils jwtUtils;
-
-//     @Autowired
-//     private MyUserDetailsService userDetailsService;
-
-//     @Autowired
-//     private PasswordEncoder passwordEncoder;
-
-//     @Autowired
-//     private UserRepository userRepository;
-
-//     @PostMapping("/login")
-//     public String login(@RequestBody AuthRequest authRequest) {
-//         authenticationManager.authenticate(
-//                 new UsernamePasswordAuthenticationToken(authRequest.getEmail(), authRequest.getPassword()));
-//         UserDetails userDetails = userDetailsService.loadUserByUsername(authRequest.getEmail());
-//         return jwtUtils.generateToken(userDetails);
-//     }
-
-//     @PostMapping("/signup")
-//     public ResponseEntity<String> registerUser(@RequestBody UserEntity user) {
-//         if (userRepository.existsByEmail(user.getEmail())) {
-//             throw new EmailAlreadyExistsException(user.getEmail());
-//         }
-//         String encodedPassword = passwordEncoder.encode(user.getPassword());
-//         user.setPassword(encodedPassword);
-
-//         user.setRole("USER");
-//         userRepository.save(user);
-
-//         return ResponseEntity.status(HttpStatus.CREATED)
-//                 .body("User registered successfully!");
-//     }
-// }
-
 package com.course_app.Course_App.Controller;
+
+import java.time.LocalDateTime;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -76,7 +14,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.course_app.Course_App.DTO.ApiResponse;
 import com.course_app.Course_App.DTO.AuthRequest;
+import com.course_app.Course_App.DTO.LoginResponse;
+import com.course_app.Course_App.DTO.RegisterReq;
 import com.course_app.Course_App.Entity.UserEntity;
 import com.course_app.Course_App.Repo.UserRepository;
 import com.course_app.Course_App.Service.MyUserDetailsService;
@@ -102,47 +43,86 @@ public class AuthController {
     @Autowired
     private UserRepository userRepository;
 
-    // 1. Login Endpoint
     @PostMapping("/login")
-    public String login(@RequestBody AuthRequest authRequest) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(authRequest.getEmail(), authRequest.getPassword()));
+    public ResponseEntity<ApiResponse<LoginResponse>> login(@RequestBody AuthRequest authRequest) {
 
+        // Authenticate user
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        authRequest.getEmail(),
+                        authRequest.getPassword()));
+
+        // Load user details
         UserDetails userDetails = userDetailsService.loadUserByUsername(authRequest.getEmail());
-        return jwtUtils.generateToken(userDetails);
+
+        // Generate JWT
+        String token = jwtUtils.generateToken(userDetails);
+
+        // Fetch user from database
+        UserEntity user = userRepository.findByEmail(authRequest.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Build response object
+        LoginResponse loginResponse = new LoginResponse(
+                token,
+                user.getEmail(),
+                user.getRole());
+
+        ApiResponse<LoginResponse> response = new ApiResponse<>(
+                LocalDateTime.now(),
+                "Login Successful",
+                loginResponse,
+                true);
+
+        return ResponseEntity.ok(response);
     }
 
-    // 2. Signup Endpoint (Dynamic Roles)
-    @PostMapping("/signup")
-    public ResponseEntity<String> registerUser(@RequestBody UserEntity user) {
-        // Check if user already exists
-        if (userRepository.existsByEmail(user.getEmail())) {
-            throw new EmailAlreadyExistsException(user.getEmail());
+    @PostMapping("/register")
+    public ResponseEntity<ApiResponse<Void>> registerUser(@RequestBody RegisterReq request) {
+
+        // Check if email already exists
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new EmailAlreadyExistsException(request.getEmail());
         }
 
-        // Encode the plain text password
-        String encodedPassword = passwordEncoder.encode(user.getPassword());
-        user.setPassword(encodedPassword);
+        // Create new UserEntity from request
+        UserEntity user = new UserEntity();
+        user.setEmail(request.getEmail());
 
-        // Dynamic Role Logic
-        if (user.getRole() == null || user.getRole().trim().isEmpty()) {
-            user.setRole("STUDENT"); // Default fallback
+        // Encrypt password
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+
+        // Validate and set role
+        if (request.getRole() == null || request.getRole().trim().isEmpty()) {
+            user.setRole("STUDENT");
         } else {
-            String incomingRole = user.getRole().toUpperCase().trim();
+            String role = request.getRole().trim().toUpperCase();
 
-            // Validate incoming role against allowed system roles
-            if (incomingRole.equals("ADMIN") || incomingRole.equals("STUDENT") || incomingRole.equals("INSTRUCTOR")) {
-                user.setRole(incomingRole);
-            } else {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Invalid role! Choose between STUDENT, INSTRUCTOR, or ADMIN.");
+            if (!role.equals("STUDENT")
+                    && !role.equals("INSTRUCTOR")
+                    && !role.equals("ADMIN")) {
+
+                ApiResponse<Void> response = new ApiResponse<>(
+                        LocalDateTime.now(),
+                        "Invalid role! Choose STUDENT, INSTRUCTOR or ADMIN.",
+                        null,
+                        false);
+
+                return ResponseEntity.badRequest().body(response);
             }
+
+            user.setRole(role);
         }
 
-        // Save user to database
+        // Save user
         userRepository.save(user);
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body("User registered successfully as " + user.getRole() + "!");
+        ApiResponse<Void> response = new ApiResponse<>(
+                LocalDateTime.now(),
+                "User registered successfully.",
+                null,
+                true);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }
