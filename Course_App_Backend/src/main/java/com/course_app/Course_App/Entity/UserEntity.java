@@ -15,8 +15,7 @@ public class UserEntity {
     private String email;
     private String password;
     private String role; // e.g., "ADMIN", "USER"
-    // @Column(unique= true, nullable=false)
-
-    // private String username;
+    @Column(unique= true, nullable=false)
+    private String username;
 
 }
