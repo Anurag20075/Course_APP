@@ -12,4 +12,5 @@ public class CourseResponse {
     private String title;
     private String description;
     private String instructor;
+    private String videoUrl;
 }

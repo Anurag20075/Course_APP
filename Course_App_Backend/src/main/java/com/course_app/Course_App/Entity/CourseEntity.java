@@ -25,6 +25,8 @@ public class CourseEntity {
     private String description;
     @NotBlank
     private String instructor;
+    @NotBlank
+    private String videoUrl;
 
     public Long getId() {
         return id;
@@ -56,6 +58,14 @@ public class CourseEntity {
 
     public void setInstructor(String instructor) {
         this.instructor = instructor;
+    }
+
+    public String getVideoUrl() {
+        return videoUrl;
+    }
+
+    public void setVideoUrl(String videoUrl) {
+        this.videoUrl = videoUrl;
     }
 
     @Override

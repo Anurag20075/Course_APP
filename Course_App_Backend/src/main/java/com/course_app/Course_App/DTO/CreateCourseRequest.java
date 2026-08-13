@@ -17,4 +17,7 @@ public class CreateCourseRequest {
 
     @NotBlank(message = "Instructor cannot be empty")
     private String instructor;
+
+    @NotBlank(message = "Video URL cannot be empty")
+    private String videoUrl;
 }
