@@ -1,6 +1,5 @@
 package com.course_app.Course_App.Config;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,10 +27,8 @@ import java.util.List;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    @Autowired
     private JwtAuthFilter jwtAuthFilter;
 
-    @Autowired
     private UserDetailsService userDetailsService;
 
     public SecurityConfig(UserDetailsService userDetailsService, JwtAuthFilter jwtAuthFilter) {
@@ -40,24 +37,27 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrors errors) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 // ✅ Update: Explicitly wire your custom CORS configuration source bean here
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((req, res, e) -> errors.write(res, 401, "Authentication required"))
+                        .accessDeniedHandler((req, res, e) -> errors.write(res, 403, "Access denied")))
                 .authorizeHttpRequests(auth -> auth
                         // ✅ Update: Permit all browser CORS pre-flight OPTIONS requests before anything else
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Public endpoints
-                        .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/courses/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
 
                         // 1. STUDENT Restrictions
                         .requestMatchers("/courses/enroll/**").hasRole("STUDENT")
                         .requestMatchers("/my-learning/**").hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/courses", "/courses/search", "/courses/{id:[0-9]+}").permitAll()
 
                         // 2. INSTRUCTOR Restrictions (Admin can also manage courses)
                         .requestMatchers(HttpMethod.POST, "/courses/**").hasAnyRole("INSTRUCTOR", "ADMIN")
@@ -65,6 +65,7 @@ public class SecurityConfig {
 
                         // 3. ADMIN Only Restrictions
                         .requestMatchers(HttpMethod.DELETE, "/courses/**").hasRole("ADMIN")
+                        .requestMatchers("/courses/**").denyAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
 
                         // Any other request must be authenticated

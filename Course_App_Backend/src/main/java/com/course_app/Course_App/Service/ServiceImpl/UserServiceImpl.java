@@ -1,6 +1,8 @@
 package com.course_app.Course_App.Service.ServiceImpl;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import com.course_app.Course_App.Entity.Role;
+import com.course_app.Course_App.exception.UsernameTakenException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -22,11 +24,11 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserEntity registerUser(RegisterReq request) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new EmailAlreadyExistsException("Email already exists: " + request.getEmail());
+            throw new EmailAlreadyExistsException(request.getEmail());
         }
 
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new IllegalArgumentException("Username is already taken: " + request.getUsername());
+            throw new UsernameTakenException();
         }
 
         UserEntity user = new UserEntity();
@@ -34,17 +36,7 @@ public class UserServiceImpl implements UserService {
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
 
-        // Role mapping logic
-        if (request.getRole() == null || request.getRole().trim().isEmpty()) {
-            user.setRole("STUDENT");
-        } else {
-            String role = request.getRole().trim().toUpperCase();
-            if (!role.equals("STUDENT") && !role.equals("INSTRUCTOR") && !role.equals("ADMIN")) {
-                throw new IllegalArgumentException("Invalid role! Choose STUDENT, INSTRUCTOR, or ADMIN.");
-            }
-            user.setRole(role);
-        }
-
+        user.setRole(Role.STUDENT);
         return userRepository.save(user);
     }
 }

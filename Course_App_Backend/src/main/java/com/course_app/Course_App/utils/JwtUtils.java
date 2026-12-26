@@ -1,6 +1,6 @@
 package com.course_app.Course_App.utils;
 
-import java.sql.Date;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -16,44 +16,20 @@ import io.jsonwebtoken.Jwts;
 @Component
 public class JwtUtils {
 
-    @Value("${jwt.secret}")
-    private String secretKey;
+    private final SecretKey signingKey;
+    private final long expiration;
 
-    @Value("${jwt.expiration}")
-    private Long expiration;
-
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+    public JwtUtils(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration}") long expiration) {
+        signingKey = io.jsonwebtoken.security.Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        this.expiration = expiration;
     }
 
-    // Extract expiration time from JWT token
-    public java.time.LocalDateTime extractExpiration(String token) {
-        return extractClaim(token,
-                claim -> claim.getExpiration().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDateTime());
-    }
-
-    private <T> T extractClaim(String token, java.util.function.Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
-
-    private Claims extractAllClaims(String token) {
-        return Jwts
-                .parser()
-                .verifyWith((SecretKey) getSigningKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-    }
-
-    public Boolean validateToken(String token, UserDetails userDetails) {
-        final String userName = extractUsername(token);
-        return (userName.equals(userDetails.getUsername()) &&
-                !isTokenExpired(token));
-    }
-
-    public Boolean isTokenExpired(String token) {
-        return extractExpiration(token).isBefore(java.time.LocalDateTime.now());
+    public String verifiedSubject(String token) {
+        Claims claims = Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token).getPayload();
+        if (claims.getExpiration() == null || claims.getSubject() == null || claims.getSubject().isBlank()) {
+            throw new io.jsonwebtoken.JwtException("Missing required claims");
+        }
+        return claims.getSubject();
     }
 
     public String generateToken(UserDetails userDetails) {
@@ -68,12 +44,8 @@ public class JwtUtils {
                 .subject(subject)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSigningKey())
+                .signWith(signingKey)
                 .compact();
     }
 
-    private java.security.Key getSigningKey() {
-        byte[] keyBytes = secretKey.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        return io.jsonwebtoken.security.Keys.hmacShaKeyFor(keyBytes);
-    }
 }

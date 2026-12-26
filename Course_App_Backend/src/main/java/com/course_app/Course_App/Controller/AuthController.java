@@ -1,5 +1,6 @@
 package com.course_app.Course_App.Controller;
 
+import jakarta.validation.Valid;
 import java.time.LocalDateTime;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,9 +18,6 @@ import com.course_app.Course_App.DTO.ApiResponse;
 import com.course_app.Course_App.DTO.AuthRequest;
 import com.course_app.Course_App.DTO.LoginResponse;
 import com.course_app.Course_App.DTO.RegisterReq;
-import com.course_app.Course_App.Entity.UserEntity;
-import com.course_app.Course_App.Repo.UserRepository;
-import com.course_app.Course_App.Service.MyUserDetailsService;
 import com.course_app.Course_App.Service.UserService;
 import com.course_app.Course_App.utils.JwtUtils;
 
@@ -34,31 +32,26 @@ public class AuthController {
     private JwtUtils jwtUtils;
 
     @Autowired
-    private MyUserDetailsService userDetailsService;
-
-    @Autowired
     private UserService userService;
 
-    @Autowired
-    private UserRepository userRepository;
-
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<LoginResponse>> login(@RequestBody AuthRequest authRequest) {
-        authenticationManager.authenticate(
+    public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody AuthRequest authRequest) {
+        var authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         authRequest.getEmail(),
                         authRequest.getPassword()));
 
-        UserDetails userDetails = userDetailsService.loadUserByUsername(authRequest.getEmail());
+        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
         String token = jwtUtils.generateToken(userDetails);
-
-        UserEntity user = userRepository.findByEmail(authRequest.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        String role = userDetails.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .filter(name -> name.startsWith("ROLE_"))
+                .findFirst().orElseThrow().substring("ROLE_".length());
 
         LoginResponse loginResponse = new LoginResponse(
                 token,
-                user.getEmail(),
-                user.getRole());
+                userDetails.getUsername(),
+                role);
 
         ApiResponse<LoginResponse> response = new ApiResponse<>(
                 LocalDateTime.now(),
@@ -70,7 +63,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<Void>> registerUser(@RequestBody RegisterReq request) {
+    public ResponseEntity<ApiResponse<Void>> registerUser(@Valid @RequestBody RegisterReq request) {
         userService.registerUser(request);
 
         ApiResponse<Void> response = new ApiResponse<>(
