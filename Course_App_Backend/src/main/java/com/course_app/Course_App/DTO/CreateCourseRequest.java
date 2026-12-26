@@ -1,23 +1,14 @@
 package com.course_app.Course_App.DTO;
 
 import jakarta.validation.constraints.NotBlank;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Positive;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class CreateCourseRequest {
-    @NotBlank(message = "Title cannot be empty")
-    private String title;
-
-    @NotBlank(message = "Description cannot be empty")
-    private String description;
-
-    @NotBlank(message = "Instructor cannot be empty")
-    private String instructor;
-
-    @NotBlank(message = "Video URL cannot be empty")
-    private String videoUrl;
+// Legacy instructor text is accepted for compatibility and never establishes ownership.
+public record CreateCourseRequest(
+        @NotBlank @Size(max = 255) String title,
+        @NotBlank @Size(max = 16000) String description,
+        String instructor,
+        @Size(max = 2048) String videoUrl,
+        @Positive Long instructorId) {
 }

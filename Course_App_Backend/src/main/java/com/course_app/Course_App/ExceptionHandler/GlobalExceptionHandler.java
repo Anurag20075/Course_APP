@@ -1,6 +1,8 @@
 package com.course_app.Course_App.ExceptionHandler;
 
 import java.time.LocalDateTime;
+import com.course_app.Course_App.exception.InvalidCourseRequestException;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.course_app.Course_App.exception.UsernameTakenException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -33,7 +35,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(new ErrorResponse(LocalDateTime.now(), status.value(), message));
     }
 
-    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> integrityConflict() {
+        return error(HttpStatus.CONFLICT, "Data constraint conflict");
+    }
+
+    @ExceptionHandler({InvalidCourseRequestException.class, MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<ErrorResponse> invalidRequest() {
         return error(HttpStatus.BAD_REQUEST, "Invalid request");
     }
@@ -66,9 +73,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleDuplicateResource(DuplicateResourceException ex) {
         ErrorResponse error = new ErrorResponse(
                 LocalDateTime.now(),
-                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.CONFLICT.value(),
                 ex.getMessage());
-        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
     @ExceptionHandler(EmailAlreadyExistsException.class)
     public ResponseEntity<ErrorResponse> handleEmailAlreadyExists(EmailAlreadyExistsException ex) {

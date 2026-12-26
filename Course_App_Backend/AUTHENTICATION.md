@@ -11,7 +11,7 @@ Use Java 21. Set these variables in the application process through your IDE's p
 
 The signing key uses the UTF-8 bytes of JWT_SECRET directly. The configured token lifetime remains one hour. Rotate the previously committed password and signing secret before deployment. Update all instances together. Key rotation invalidates previously issued tokens.
 
-Before running `./mvnw spring-boot:run`, verify the target database. Hibernate schema update remains enabled. Check that users.role contains only STUDENT, INSTRUCTOR or ADMIN in uppercase. The enum uses the existing text column. Review unexpected values and existing privileged accounts manually. No accounts are migrated by this change.
+Before running `./mvnw spring-boot:run`, verify the target database. Flyway migrates an empty database automatically before Hibernate validates the schema. See [the installation notes](PHASE_2A.md). Do not point this fresh installation at a legacy database. Check that users.role contains only STUDENT, INSTRUCTOR or ADMIN in uppercase. The enum uses the existing text column. Review unexpected values and existing privileged accounts manually. No accounts are migrated by this change.
 
 ## Client changes
 

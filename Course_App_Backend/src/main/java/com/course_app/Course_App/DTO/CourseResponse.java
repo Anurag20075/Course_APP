@@ -1,16 +1,7 @@
 package com.course_app.Course_App.DTO;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.course_app.Course_App.Entity.CourseStatus;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class CourseResponse {
-    private Long id;
-    private String title;
-    private String description;
-    private String instructor;
-    private String videoUrl;
+public record CourseResponse(Long id, String title, String description, String instructor,
+                             String videoUrl, CourseStatus status) {
 }

@@ -5,6 +5,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.util.Optional;
+import java.util.List;
+import com.course_app.Course_App.Entity.CourseEntity;
+import com.course_app.Course_App.Entity.CourseStatus;
+import com.course_app.Course_App.utils.JwtUtils;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +25,10 @@ import com.course_app.Course_App.Repo.CourseRepo;
 import com.course_app.Course_App.Repo.UserRepository;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest(properties = "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
+@SpringBootTest(properties = {
+        "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
+        "spring.flyway.enabled=false"
+})
 @AutoConfigureMockMvc
 class CourseAppApplicationTests {
     private static final String TEST_KEY = UUID.randomUUID().toString();
@@ -126,5 +133,124 @@ class CourseAppApplicationTests {
                 {"email":"learner@example.org","username":"learner","password":"sample-pass","role":"STUDENT"}
                 """)).andExpect(status().isCreated());
         verify(users).save(argThat(user -> user.getRole() == Role.STUDENT));
+    }
+
+    @Autowired JwtUtils jwt;
+
+    private static final String COURSE = """
+            {"title":"Java","description":"Basics","videoUrl":"https://youtu.be/abcdefghijk",
+             "instructor":"Someone else","instructorId":99,"status":"PUBLISHED"}
+            """;
+
+    private UserEntity account(long id, Role role) {
+        UserEntity user = new UserEntity();
+        user.setId(id);
+        user.setUsername("user" + id);
+        user.setEmail("user" + id + "@example.org");
+        user.setRole(role);
+        user.setPassword("unused");
+        return user;
+    }
+
+    private String bearer(UserEntity actor) {
+        when(users.findByEmail(actor.getEmail())).thenReturn(Optional.of(actor));
+        var principal = org.springframework.security.core.userdetails.User.withUsername(actor.getEmail())
+                .password("unused").roles(actor.getRole().name()).build();
+        return "Bearer " + jwt.generateToken(principal);
+    }
+
+    private CourseEntity course() {
+        CourseEntity course = new CourseEntity();
+        course.setId(7L);
+        course.setInstructor(account(1L, Role.INSTRUCTOR));
+        course.setTitle("Original");
+        course.setVideoUrl("abcdefghijk");
+        return course;
+    }
+
+    @Test
+    void instructorCannotSpoofOwnerOrPublishOnCreation() throws Exception {
+        when(courses.save(any(CourseEntity.class))).thenAnswer(call -> call.getArgument(0));
+        mvc.perform(post("/courses/add").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .contentType("application/json").content(COURSE))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.instructor").value("user1"))
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.videoUrl").value("abcdefghijk"));
+        verify(courses).save(argThat(c -> c.getInstructor().getId().equals(1L)));
+    }
+
+    @Test
+    void anotherInstructorCannotEdit() throws Exception {
+        when(courses.findById(7L)).thenReturn(Optional.of(course()));
+        mvc.perform(put("/courses/update/7").header("Authorization", bearer(account(2, Role.INSTRUCTOR)))
+                .contentType("application/json").content(COURSE)).andExpect(status().isForbidden());
+        verify(courses, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"INSTRUCTOR", "ADMIN"})
+    void ownerOrAdminCanPublishWithoutTransferringOwnership(String role) throws Exception {
+        UserEntity actor = account(role.equals("ADMIN") ? 2 : 1, Role.valueOf(role));
+        when(courses.findById(7L)).thenReturn(Optional.of(course()));
+        when(courses.save(any(CourseEntity.class))).thenAnswer(call -> call.getArgument(0));
+        mvc.perform(put("/courses/update/7").header("Authorization", bearer(actor))
+                .contentType("application/json").content(COURSE))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PUBLISHED"))
+                .andExpect(jsonPath("$.instructor").value("user1"));
+    }
+
+    @Test
+    void adminCannotAssignStudentAsInstructor() throws Exception {
+        when(users.findById(99L)).thenReturn(Optional.of(account(99, Role.STUDENT)));
+        mvc.perform(post("/courses/add").header("Authorization", bearer(account(2, Role.ADMIN)))
+                .contentType("application/json").content(COURSE)).andExpect(status().isBadRequest());
+        verifyNoInteractions(courses);
+    }
+
+    @Test
+    void publicReadsUsePublishedQueriesAndSafeDtos() throws Exception {
+        CourseEntity published = course();
+        published.setStatus(CourseStatus.PUBLISHED);
+        when(courses.findByStatus(CourseStatus.PUBLISHED)).thenReturn(List.of(published));
+        mvc.perform(get("/courses")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].instructor").value("user1"))
+                .andExpect(jsonPath("$[0].legacyInstructor").doesNotExist());
+        mvc.perform(get("/courses/8")).andExpect(status().isNotFound());
+        verify(courses).findByIdAndStatus(8L, CourseStatus.PUBLISHED);
+        mvc.perform(get("/courses/search").param("query", "Java")).andExpect(status().isOk());
+        verify(courses).search(CourseStatus.PUBLISHED, "Java");
+    }
+
+    @Test
+    void draftCanBeCreatedWithoutVideo() throws Exception {
+        when(courses.save(any(CourseEntity.class))).thenAnswer(call -> call.getArgument(0));
+        mvc.perform(post("/courses/add").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .contentType("application/json").content("""
+                    {"title":"Java","description":"Basics"}
+                    """)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DRAFT"));
+        verify(courses).save(argThat(course -> course.getVideoUrl() == null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "invalid"})
+    void cannotPublishWithoutValidVideo(String video) throws Exception {
+        CourseEntity draft = course();
+        draft.setVideoUrl(null);
+        when(courses.findById(7L)).thenReturn(Optional.of(draft));
+        mvc.perform(put("/courses/update/7").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .contentType("application/json").content("""
+                    {"title":"Java","description":"Basics","status":"PUBLISHED","videoUrl":"%s"}
+                    """.formatted(video))).andExpect(status().isBadRequest());
+        verify(courses, never()).save(any());
+    }
+
+    @Test
+    void publishReusesExistingVideo() throws Exception {
+        when(courses.findById(7L)).thenReturn(Optional.of(course()));
+        when(courses.save(any(CourseEntity.class))).thenAnswer(call -> call.getArgument(0));
+        mvc.perform(put("/courses/update/7").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .contentType("application/json").content("""
+                    {"title":"Java","description":"Basics","status":"PUBLISHED"}
+                    """)).andExpect(status().isOk()).andExpect(jsonPath("$.videoUrl").value("abcdefghijk"));
     }
 }

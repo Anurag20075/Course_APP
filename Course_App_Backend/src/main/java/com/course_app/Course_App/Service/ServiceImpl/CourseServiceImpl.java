@@ -1,109 +1,133 @@
 package com.course_app.Course_App.Service.ServiceImpl;
 
+import java.security.Principal;
 import java.util.List;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
-import com.course_app.Course_App.Entity.CourseEntity;
+import org.springframework.transaction.annotation.Transactional;
+import com.course_app.Course_App.DTO.*;
+import com.course_app.Course_App.Entity.*;
 import com.course_app.Course_App.Repo.CourseRepo;
+import com.course_app.Course_App.Repo.UserRepository;
 import com.course_app.Course_App.Service.CourseService;
 import com.course_app.Course_App.exception.CourseNotFoundException;
 import com.course_app.Course_App.exception.DuplicateResourceException;
+import com.course_app.Course_App.exception.InvalidCourseRequestException;
 
 @Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class CourseServiceImpl implements CourseService {
-
-    @Autowired
-    private CourseRepo courseRepo;
+    private final CourseRepo courses;
+    private final UserRepository users;
 
     @Override
-    public List<CourseEntity> getCourses() {
-        return courseRepo.findAll();
+    public List<CourseResponse> getCourses() {
+        return courses.findByStatus(CourseStatus.PUBLISHED).stream().map(this::response).toList();
     }
 
     @Override
-    public CourseEntity addCourse(CourseEntity course) {
-        if (courseRepo.existsByTitle(course.getTitle())) {
-            throw new DuplicateResourceException(course.getTitle());
+    public CourseResponse getCourse(Long id) {
+        return courses.findByIdAndStatus(id, CourseStatus.PUBLISHED).map(this::response)
+                .orElseThrow(() -> new CourseNotFoundException(id));
+    }
+
+    @Override
+    public List<CourseResponse> searchCourses(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return getCourses();
         }
-
-        // Extract and replace videoUrl with just the extracted 11-character Video ID
-        String youtubeId = extractYouTubeId(course.getVideoUrl());
-        course.setVideoUrl(youtubeId);
-
-        return courseRepo.save(course);
+        return courses.search(CourseStatus.PUBLISHED, keyword.trim()).stream().map(this::response).toList();
     }
 
     @Override
-    public void deleteCourse(Long id) {
-        CourseEntity course = courseRepo.findById(id)
-                .orElseThrow(() -> new CourseNotFoundException(id));
-        courseRepo.delete(course);
-    }
-
-    @Override
-    public CourseEntity getCourse(Long id) {
-        return courseRepo.findById(id)
-                .orElseThrow(() -> new CourseNotFoundException(id));
-    }
-
-    @Override
-    public CourseEntity updateCourse(Long id, CourseEntity course) {
-
-        CourseEntity existingCourse = courseRepo.findById(id)
-                .orElseThrow(() -> new CourseNotFoundException(id));
-
-        if (course.getTitle() != null && !course.getTitle().isBlank()) {
-            if (courseRepo.existsByTitle(course.getTitle()) &&
-                    !existingCourse.getTitle().equals(course.getTitle())) {
-                throw new DuplicateResourceException(
-                        "Course already exists with title: " + course.getTitle());
+    @Transactional
+    public CourseResponse addCourse(CreateCourseRequest request, Principal principal) {
+        UserEntity actor = currentUser(principal);
+        UserEntity owner;
+        if (actor.getRole() == Role.ADMIN) {
+            if (request.instructorId() == null) {
+                throw new InvalidCourseRequestException();
             }
-            existingCourse.setTitle(course.getTitle());
+            owner = users.findById(request.instructorId()).filter(u -> u.getRole() == Role.INSTRUCTOR)
+                    .orElseThrow(InvalidCourseRequestException::new);
+        } else if (actor.getRole() == Role.INSTRUCTOR) {
+            owner = actor;
+        } else {
+            throw new AccessDeniedException("Instructor required");
         }
-
-        if (course.getDescription() != null && !course.getDescription().isBlank()) {
-            existingCourse.setDescription(course.getDescription());
+        if (courses.existsByTitle(request.title())) {
+            throw new DuplicateResourceException(request.title());
         }
-
-        if (course.getInstructor() != null && !course.getInstructor().isBlank()) {
-            existingCourse.setInstructor(course.getInstructor());
-        }
-
-        // If a new videoUrl is provided during update, extract and update the ID
-        if (course.getVideoUrl() != null && !course.getVideoUrl().isBlank()) {
-            String youtubeId = extractYouTubeId(course.getVideoUrl());
-            existingCourse.setVideoUrl(youtubeId);
-        }
-
-        return courseRepo.save(existingCourse);
+        CourseEntity course = new CourseEntity();
+        course.setInstructor(owner);
+        course.setTitle(request.title());
+        course.setDescription(request.description());
+        course.setVideoUrl(videoId(request.videoUrl()));
+        return response(courses.save(course));
     }
 
     @Override
-    public List<CourseEntity> searchCourses(String keyword) {
-        if (keyword == null || keyword.trim().isEmpty()) {
-            return courseRepo.findAll();
+    @Transactional
+    public CourseResponse updateCourse(Long id, UpdateCourseRequest request, Principal principal) {
+        UserEntity actor = currentUser(principal);
+        CourseEntity course = courses.findById(id).orElseThrow(() -> new CourseNotFoundException(id));
+        if (actor.getRole() != Role.ADMIN && (actor.getRole() != Role.INSTRUCTOR
+                || !actor.getId().equals(course.getInstructor().getId()))) {
+            throw new AccessDeniedException("Course owner required");
         }
-        return courseRepo.searchCoursesbykeyword(keyword);
+        if (courses.existsByTitleAndIdNot(request.title(), id)) {
+            throw new DuplicateResourceException(request.title());
+        }
+        CourseStatus status = request.status() == null ? course.getStatus() : request.status();
+        String video = request.videoUrl() == null ? course.getVideoUrl() : videoId(request.videoUrl());
+        if (status == CourseStatus.PUBLISHED && video == null) {
+            throw new InvalidCourseRequestException();
+        }
+        course.setTitle(request.title());
+        course.setDescription(request.description());
+        course.setVideoUrl(video);
+        course.setStatus(status);
+        return response(courses.save(course));
     }
 
-    // Helper method to extract YouTube ID
-    private String extractYouTubeId(String url) {
-        if (url == null || url.isBlank()) {
-            throw new IllegalArgumentException("Video URL cannot be empty");
+    @Override
+    @Transactional
+    public void deleteCourse(Long id, Principal principal) {
+        if (currentUser(principal).getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Administrator required");
         }
+        courses.delete(courses.findById(id).orElseThrow(() -> new CourseNotFoundException(id)));
+    }
 
+    private UserEntity currentUser(Principal principal) {
+        if (principal == null) {
+            throw new AccessDeniedException("Authentication required");
+        }
+        return users.findByEmail(principal.getName())
+                .orElseThrow(() -> new AccessDeniedException("Unknown account"));
+    }
+
+    private CourseResponse response(CourseEntity course) {
+        return new CourseResponse(course.getId(), course.getTitle(), course.getDescription(),
+                course.getInstructor().getUsername(), course.getVideoUrl(), course.getStatus());
+    }
+
+    private String videoId(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String url = value.trim();
+        if (url.matches("[A-Za-z0-9_-]{11}")) {
+            return url;
+        }
         String regex = "^(?:https?:\\/\\/)?(?:www\\.)?(?:m\\.)?(?:youtu\\.be\\/|youtube\\.com\\/(?:embed\\/|v\\/|watch\\?v=|watch\\?.+&v=))([\\w-]{11})(?:[\\?\\&].*)?$";
-        Pattern pattern = Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
-        Matcher matcher = pattern.matcher(url.trim());
-
-        if (matcher.find()) {
-            return matcher.group(1);
+        var matcher = Pattern.compile(regex, Pattern.CASE_INSENSITIVE).matcher(url);
+        if (!matcher.matches()) {
+            throw new InvalidCourseRequestException();
         }
-
-        throw new IllegalArgumentException("Invalid YouTube URL: " + url);
+        return matcher.group(1);
     }
-
 }

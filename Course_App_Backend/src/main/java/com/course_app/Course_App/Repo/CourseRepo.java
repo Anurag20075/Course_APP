@@ -1,19 +1,28 @@
 package com.course_app.Course_App.Repo;
 
 import java.util.List;
-
+import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
 import com.course_app.Course_App.Entity.CourseEntity;
+import com.course_app.Course_App.Entity.CourseStatus;
 
 public interface CourseRepo extends JpaRepository<CourseEntity, Long> {
+    boolean existsByTitle(String title);
+    boolean existsByTitleAndIdNot(String title, Long id);
 
-    public boolean existsByTitle(String title);
+    @EntityGraph(attributePaths = "instructor")
+    List<CourseEntity> findByStatus(CourseStatus status);
 
-    @Query("SELECT c FROM CourseEntity c WHERE " +
-            "LOWER(c.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "LOWER(c.instructor) LIKE LOWER(CONCAT('%', :keyword, '%'))")
-    public List<CourseEntity> searchCoursesbykeyword(@Param("keyword") String keyword);
+    Optional<CourseEntity> findByIdAndStatus(Long id, CourseStatus status);
+
+    @Query("""
+        select c from CourseEntity c join fetch c.instructor
+        where c.status = :status and
+        (lower(c.title) like lower(concat('%', :keyword, '%'))
+         or lower(c.instructor.username) like lower(concat('%', :keyword, '%')))
+        """)
+    List<CourseEntity> search(@Param("status") CourseStatus status, @Param("keyword") String keyword);
 }

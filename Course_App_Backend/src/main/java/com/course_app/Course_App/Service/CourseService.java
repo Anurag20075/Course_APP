@@ -1,19 +1,14 @@
 package com.course_app.Course_App.Service;
 
+import java.security.Principal;
 import java.util.List;
-
-import com.course_app.Course_App.Entity.CourseEntity;
+import com.course_app.Course_App.DTO.*;
 
 public interface CourseService {
-    public List<CourseEntity> getCourses();
-
-    public CourseEntity addCourse(CourseEntity course);
-
-    public void deleteCourse(Long id);
-
-    public CourseEntity getCourse(Long id);
-
-    public CourseEntity updateCourse(Long id, CourseEntity course);
-
-    public List<CourseEntity> searchCourses(String query);
+    List<CourseResponse> getCourses();
+    CourseResponse getCourse(Long id);
+    List<CourseResponse> searchCourses(String query);
+    CourseResponse addCourse(CreateCourseRequest request, Principal principal);
+    CourseResponse updateCourse(Long id, UpdateCourseRequest request, Principal principal);
+    void deleteCourse(Long id, Principal principal);
 }
