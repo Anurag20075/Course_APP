@@ -20,6 +20,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import com.course_app.Course_App.Entity.Role;
+import com.course_app.Course_App.Entity.EnrollmentEntity;
+import com.course_app.Course_App.Entity.EnrollmentStatus;
+import com.course_app.Course_App.Repo.EnrollmentRepository;
 import com.course_app.Course_App.Entity.UserEntity;
 import com.course_app.Course_App.Repo.CourseRepo;
 import com.course_app.Course_App.Repo.UserRepository;
@@ -43,6 +46,7 @@ class CourseAppApplicationTests {
     @Autowired ObjectMapper mapper;
     @MockitoBean UserRepository users;
     @MockitoBean CourseRepo courses;
+    @MockitoBean EnrollmentRepository enrollments;
     @MockitoBean com.course_app.Course_App.Repo.ModuleRepository modules;
     @MockitoBean com.course_app.Course_App.Repo.LessonRepository lessons;
 
@@ -312,5 +316,80 @@ class CourseAppApplicationTests {
         mvc.perform(get("/courses/7/modules")).andExpect(status().isUnauthorized());
         mvc.perform(get("/courses/7/modules").header("Authorization", bearer(account(3, Role.STUDENT))))
                 .andExpect(status().isForbidden());
+    }
+
+    private CourseEntity published() {
+        var course = course();
+        course.setStatus(CourseStatus.PUBLISHED);
+        return course;
+    }
+
+    @Test
+    void authenticatedStudentOwnsEnrollment() throws Exception {
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(published()));
+        when(enrollments.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        mvc.perform(post("/courses/7/enroll?studentId=42").header("Authorization", bearer(account(3, Role.STUDENT))))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("ACTIVE"));
+        verify(enrollments).saveAndFlush(argThat(e -> e.getStudent().getId().equals(3L)));
+    }
+
+    @Test
+    void enrollmentEndpointsRequireStudent() throws Exception {
+        mvc.perform(get("/my-learning")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/courses/7/enroll").header("Authorization", bearer(account(1, Role.INSTRUCTOR))))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/courses/7/enroll").header("Authorization", bearer(account(2, Role.ADMIN))))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(enrollments);
+    }
+
+    @Test
+    void cannotEnrollInDraft() throws Exception {
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(course()));
+        mvc.perform(post("/courses/7/enroll").header("Authorization", bearer(account(3, Role.STUDENT))))
+                .andExpect(status().isNotFound());
+        verifyNoInteractions(enrollments);
+    }
+
+    @Test
+    void duplicateCancelAndRejoinReuseMembership() throws Exception {
+        var student = account(3, Role.STUDENT);
+        var course = published();
+        var row = new EnrollmentEntity(student, course);
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(course));
+        when(enrollments.findByStudentIdAndCourseId(3L, 7L)).thenReturn(Optional.of(row));
+        var token = bearer(student);
+        mvc.perform(post("/courses/7/enroll").header("Authorization", token)).andExpect(status().isConflict());
+        mvc.perform(delete("/courses/7/enroll").header("Authorization", token)).andExpect(status().isNoContent());
+        mvc.perform(get("/my-learning/7").header("Authorization", token)).andExpect(status().isNotFound());
+        mvc.perform(post("/courses/7/enroll").header("Authorization", token))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("ACTIVE"));
+        verify(enrollments, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void anotherStudentsCourseIsHidden() throws Exception {
+        mvc.perform(get("/my-learning/7?studentId=3").header("Authorization", bearer(account(4, Role.STUDENT))))
+                .andExpect(status().isNotFound());
+        verify(enrollments).findByStudentIdAndCourseId(4L, 7L);
+        verifyNoInteractions(modules, lessons);
+    }
+
+    @Test
+    void unrelatedInstructorCannotListStudents() throws Exception {
+        when(courses.findById(7L)).thenReturn(Optional.of(published()));
+        mvc.perform(get("/instructor/courses/7/students").header("Authorization", bearer(account(2, Role.INSTRUCTOR))))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(enrollments);
+    }
+
+    @Test
+    void activeEnrollmentPreventsUnpublishing() throws Exception {
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(published()));
+        when(enrollments.existsByCourseIdAndStatusNot(7L, EnrollmentStatus.CANCELLED)).thenReturn(true);
+        mvc.perform(put("/courses/update/7").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .contentType("application/json").content(COURSE.replace("PUBLISHED", "DRAFT")))
+                .andExpect(status().isConflict());
+        verify(courses, never()).save(any());
     }
 }

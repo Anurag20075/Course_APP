@@ -1,6 +1,9 @@
 package com.course_app.Course_App.Service.ServiceImpl;
 
 import java.security.Principal;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import com.course_app.Course_App.Repo.EnrollmentRepository;
 import java.util.List;
 import com.course_app.Course_App.utils.VideoId;
 import com.course_app.Course_App.Service.CurriculumService;
@@ -22,6 +25,7 @@ import com.course_app.Course_App.exception.InvalidCourseRequestException;
 @Transactional(readOnly = true)
 public class CourseServiceImpl implements CourseService {
     private final CourseRepo courses;
+    private final EnrollmentRepository enrollments;
     private final CurriculumService curriculum;
     private final UserRepository users;
 
@@ -84,6 +88,10 @@ public class CourseServiceImpl implements CourseService {
             throw new DuplicateResourceException(request.title());
         }
         CourseStatus status = request.status() == null ? course.getStatus() : request.status();
+        if (status == CourseStatus.DRAFT && course.getStatus() == CourseStatus.PUBLISHED
+                && enrollments.existsByCourseIdAndStatusNot(id, EnrollmentStatus.CANCELLED)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Enrolled students still have access to this course");
+        }
         String video = request.videoUrl() == null ? course.getVideoUrl() : VideoId.parse(request.videoUrl());
         if (status == CourseStatus.PUBLISHED && video == null) {
             throw new InvalidCourseRequestException();

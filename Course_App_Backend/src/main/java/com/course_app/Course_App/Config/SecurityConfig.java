@@ -56,7 +56,8 @@ public class SecurityConfig {
 
                         // 1. STUDENT Restrictions
                         .requestMatchers("/courses/enroll/**").hasRole("STUDENT")
-                        .requestMatchers("/my-learning/**").hasRole("STUDENT")
+                        .requestMatchers("/courses/*/enroll", "/my-learning", "/my-learning/**").hasRole("STUDENT")
+                        .requestMatchers("/instructor/courses/*/students").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/courses", "/courses/search", "/courses/{id:[0-9]+}").permitAll()
 
                         // 2. INSTRUCTOR Restrictions (Admin can also manage courses)
