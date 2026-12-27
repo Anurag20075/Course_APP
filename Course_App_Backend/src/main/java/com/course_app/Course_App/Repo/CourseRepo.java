@@ -10,6 +10,9 @@ import com.course_app.Course_App.Entity.CourseEntity;
 import com.course_app.Course_App.Entity.CourseStatus;
 
 public interface CourseRepo extends JpaRepository<CourseEntity, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<CourseEntity> findForUpdateById(Long id);
+
     boolean existsByTitle(String title);
     boolean existsByTitleAndIdNot(String title, Long id);
 

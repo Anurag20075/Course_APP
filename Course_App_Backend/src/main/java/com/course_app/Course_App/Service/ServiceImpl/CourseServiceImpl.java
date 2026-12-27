@@ -2,7 +2,8 @@ package com.course_app.Course_App.Service.ServiceImpl;
 
 import java.security.Principal;
 import java.util.List;
-import java.util.regex.Pattern;
+import com.course_app.Course_App.utils.VideoId;
+import com.course_app.Course_App.Service.CurriculumService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import com.course_app.Course_App.exception.InvalidCourseRequestException;
 @Transactional(readOnly = true)
 public class CourseServiceImpl implements CourseService {
     private final CourseRepo courses;
+    private final CurriculumService curriculum;
     private final UserRepository users;
 
     @Override
@@ -65,15 +67,15 @@ public class CourseServiceImpl implements CourseService {
         course.setInstructor(owner);
         course.setTitle(request.title());
         course.setDescription(request.description());
-        course.setVideoUrl(videoId(request.videoUrl()));
+        course.setVideoUrl(VideoId.parse(request.videoUrl()));
         return response(courses.save(course));
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public CourseResponse updateCourse(Long id, UpdateCourseRequest request, Principal principal) {
         UserEntity actor = currentUser(principal);
-        CourseEntity course = courses.findById(id).orElseThrow(() -> new CourseNotFoundException(id));
+        CourseEntity course = courses.findForUpdateById(id).orElseThrow(() -> new CourseNotFoundException(id));
         if (actor.getRole() != Role.ADMIN && (actor.getRole() != Role.INSTRUCTOR
                 || !actor.getId().equals(course.getInstructor().getId()))) {
             throw new AccessDeniedException("Course owner required");
@@ -82,7 +84,7 @@ public class CourseServiceImpl implements CourseService {
             throw new DuplicateResourceException(request.title());
         }
         CourseStatus status = request.status() == null ? course.getStatus() : request.status();
-        String video = request.videoUrl() == null ? course.getVideoUrl() : videoId(request.videoUrl());
+        String video = request.videoUrl() == null ? course.getVideoUrl() : VideoId.parse(request.videoUrl());
         if (status == CourseStatus.PUBLISHED && video == null) {
             throw new InvalidCourseRequestException();
         }
@@ -90,6 +92,9 @@ public class CourseServiceImpl implements CourseService {
         course.setDescription(request.description());
         course.setVideoUrl(video);
         course.setStatus(status);
+        if (status == CourseStatus.PUBLISHED) {
+            curriculum.preparePublication(course);
+        }
         return response(courses.save(course));
     }
 
@@ -99,7 +104,7 @@ public class CourseServiceImpl implements CourseService {
         if (currentUser(principal).getRole() != Role.ADMIN) {
             throw new AccessDeniedException("Administrator required");
         }
-        courses.delete(courses.findById(id).orElseThrow(() -> new CourseNotFoundException(id)));
+        courses.delete(courses.findForUpdateById(id).orElseThrow(() -> new CourseNotFoundException(id)));
     }
 
     private UserEntity currentUser(Principal principal) {
@@ -113,21 +118,5 @@ public class CourseServiceImpl implements CourseService {
     private CourseResponse response(CourseEntity course) {
         return new CourseResponse(course.getId(), course.getTitle(), course.getDescription(),
                 course.getInstructor().getUsername(), course.getVideoUrl(), course.getStatus());
-    }
-
-    private String videoId(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        String url = value.trim();
-        if (url.matches("[A-Za-z0-9_-]{11}")) {
-            return url;
-        }
-        String regex = "^(?:https?:\\/\\/)?(?:www\\.)?(?:m\\.)?(?:youtu\\.be\\/|youtube\\.com\\/(?:embed\\/|v\\/|watch\\?v=|watch\\?.+&v=))([\\w-]{11})(?:[\\?\\&].*)?$";
-        var matcher = Pattern.compile(regex, Pattern.CASE_INSENSITIVE).matcher(url);
-        if (!matcher.matches()) {
-            throw new InvalidCourseRequestException();
-        }
-        return matcher.group(1);
     }
 }

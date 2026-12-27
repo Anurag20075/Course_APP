@@ -40,7 +40,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrors errors) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                // ✅ Update: Explicitly wire your custom CORS configuration source bean here
+                // âœ… Update: Explicitly wire your custom CORS configuration source bean here
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -48,7 +48,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint((req, res, e) -> errors.write(res, 401, "Authentication required"))
                         .accessDeniedHandler((req, res, e) -> errors.write(res, 403, "Access denied")))
                 .authorizeHttpRequests(auth -> auth
-                        // ✅ Update: Permit all browser CORS pre-flight OPTIONS requests before anything else
+                        // âœ… Update: Permit all browser CORS pre-flight OPTIONS requests before anything else
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Public endpoints
@@ -60,6 +60,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/courses", "/courses/search", "/courses/{id:[0-9]+}").permitAll()
 
                         // 2. INSTRUCTOR Restrictions (Admin can also manage courses)
+                        .requestMatchers("/courses/*/modules", "/courses/*/modules/**")
+                            .hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/courses/**").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/courses/**").hasAnyRole("INSTRUCTOR", "ADMIN")
 
@@ -76,7 +78,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // ✅ CORS configuration bean — allows React frontend to communicate with backend
+    // âœ… CORS configuration bean â€” allows React frontend to communicate with backend
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();

@@ -43,6 +43,8 @@ class CourseAppApplicationTests {
     @Autowired ObjectMapper mapper;
     @MockitoBean UserRepository users;
     @MockitoBean CourseRepo courses;
+    @MockitoBean com.course_app.Course_App.Repo.ModuleRepository modules;
+    @MockitoBean com.course_app.Course_App.Repo.LessonRepository lessons;
 
     private static final String LOGIN = """
             {"email":"learner@example.org","password":"sample-pass"}
@@ -181,7 +183,7 @@ class CourseAppApplicationTests {
 
     @Test
     void anotherInstructorCannotEdit() throws Exception {
-        when(courses.findById(7L)).thenReturn(Optional.of(course()));
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(course()));
         mvc.perform(put("/courses/update/7").header("Authorization", bearer(account(2, Role.INSTRUCTOR)))
                 .contentType("application/json").content(COURSE)).andExpect(status().isForbidden());
         verify(courses, never()).save(any());
@@ -191,7 +193,7 @@ class CourseAppApplicationTests {
     @ValueSource(strings = {"INSTRUCTOR", "ADMIN"})
     void ownerOrAdminCanPublishWithoutTransferringOwnership(String role) throws Exception {
         UserEntity actor = account(role.equals("ADMIN") ? 2 : 1, Role.valueOf(role));
-        when(courses.findById(7L)).thenReturn(Optional.of(course()));
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(course()));
         when(courses.save(any(CourseEntity.class))).thenAnswer(call -> call.getArgument(0));
         mvc.perform(put("/courses/update/7").header("Authorization", bearer(actor))
                 .contentType("application/json").content(COURSE))
@@ -236,7 +238,7 @@ class CourseAppApplicationTests {
     void cannotPublishWithoutValidVideo(String video) throws Exception {
         CourseEntity draft = course();
         draft.setVideoUrl(null);
-        when(courses.findById(7L)).thenReturn(Optional.of(draft));
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(draft));
         mvc.perform(put("/courses/update/7").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
                 .contentType("application/json").content("""
                     {"title":"Java","description":"Basics","status":"PUBLISHED","videoUrl":"%s"}
@@ -246,11 +248,69 @@ class CourseAppApplicationTests {
 
     @Test
     void publishReusesExistingVideo() throws Exception {
-        when(courses.findById(7L)).thenReturn(Optional.of(course()));
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(course()));
         when(courses.save(any(CourseEntity.class))).thenAnswer(call -> call.getArgument(0));
         mvc.perform(put("/courses/update/7").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
                 .contentType("application/json").content("""
                     {"title":"Java","description":"Basics","status":"PUBLISHED"}
                     """)).andExpect(status().isOk()).andExpect(jsonPath("$.videoUrl").value("abcdefghijk"));
+    }
+
+    @Test
+    void insertingModuleShiftsExistingPositions() throws Exception {
+        var first = new com.course_app.Course_App.Entity.ModuleEntity();
+        first.setPosition(1);
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(course()));
+        when(modules.findByCourseIdOrderByPositionAsc(7L)).thenReturn(List.of(first));
+        when(modules.save(any())).thenAnswer(call -> call.getArgument(0));
+        mvc.perform(post("/courses/7/modules").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .contentType("application/json").content("""
+                    {"title":"Introduction","position":1}
+                    """)).andExpect(status().isCreated()).andExpect(jsonPath("$.position").value(1));
+        org.junit.jupiter.api.Assertions.assertEquals(2, first.getPosition());
+        verify(modules).flush();
+    }
+
+    @Test
+    void otherInstructorCannotReadLessons() throws Exception {
+        when(courses.findById(7L)).thenReturn(Optional.of(course()));
+        mvc.perform(get("/courses/7/modules/5/lessons").header("Authorization", bearer(account(2, Role.INSTRUCTOR))))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(modules, lessons);
+    }
+
+    @Test
+    void lessonMustUseModuleInSameCourse() throws Exception {
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(course()));
+        mvc.perform(post("/courses/7/modules/99/lessons").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .contentType("application/json").content(COURSE)).andExpect(status().isNotFound());
+        verifyNoInteractions(lessons);
+    }
+
+    @Test
+    void cannotPublishEmptyModule() throws Exception {
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(course()));
+        when(modules.existsByCourseId(7L)).thenReturn(true);
+        when(modules.countEmpty(7L)).thenReturn(1L);
+        mvc.perform(put("/courses/update/7").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .contentType("application/json").content(COURSE)).andExpect(status().isBadRequest());
+        verify(courses, never()).save(any());
+    }
+
+    @Test
+    void publishedCurriculumRejectsWrites() throws Exception {
+        var published = course();
+        published.setStatus(CourseStatus.PUBLISHED);
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(published));
+        mvc.perform(delete("/courses/7/modules/5").header("Authorization", bearer(account(1, Role.INSTRUCTOR))))
+                .andExpect(status().isConflict());
+        verifyNoInteractions(modules);
+    }
+
+    @Test
+    void noPublicOrStudentCurriculumAccess() throws Exception {
+        mvc.perform(get("/courses/7/modules")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/courses/7/modules").header("Authorization", bearer(account(3, Role.STUDENT))))
+                .andExpect(status().isForbidden());
     }
 }
