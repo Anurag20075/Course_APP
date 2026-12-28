@@ -50,6 +50,8 @@ class CourseAppApplicationTests {
     @MockitoBean com.course_app.Course_App.quiz.QuizRepository quizzes;
     @MockitoBean com.course_app.Course_App.quiz.QuizAttemptRepository quizAttempts;
     @MockitoBean com.course_app.Course_App.certificate.CertificateRepository certificates;
+    @MockitoBean com.course_app.Course_App.account.ApplicationRepository applications;
+    @MockitoBean com.course_app.Course_App.account.StatusEventRepository events;
     @MockitoBean UserRepository users;
     @MockitoBean CourseRepo courses;
     @MockitoBean EnrollmentRepository enrollments;
@@ -568,5 +570,100 @@ class CourseAppApplicationTests {
                 .andExpect(jsonPath("$.email").doesNotExist())
                 .andExpect(jsonPath("$.studentId").doesNotExist());
         mvc.perform(get("/certificates/verify/bad-code")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void profileUpdateDoesNotAcceptPrivilegesOrCredentials() throws Exception {
+        var actor = account(3, Role.STUDENT);
+        when(users.findForUpdateByEmail(actor.getEmail())).thenReturn(Optional.of(actor));
+        mvc.perform(put("/me").header("Authorization", bearer(actor)).contentType("application/json").content("""
+                {"displayName":"Aarav","bio":"Java","role":"ADMIN","id":5,"email":"new@example.org"}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.role").value("STUDENT"))
+                .andExpect(jsonPath("$.id").value(3)).andExpect(jsonPath("$.email").value(actor.getEmail()))
+                .andExpect(jsonPath("$.displayName").value("Aarav")).andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void managementEndpointsRejectNonAdmins() throws Exception {
+        mvc.perform(get("/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/admin/dashboard").header("Authorization", bearer(account(3, Role.STUDENT))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/admin/users").header("Authorization", bearer(account(1, Role.INSTRUCTOR))))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/admin/instructor-applications/1/review")
+                .header("Authorization", bearer(account(3, Role.STUDENT))))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(applications);
+    }
+
+    @Test
+    void suspensionRejectsLoginAndInvalidatesOldBearerPermanently() throws Exception {
+        var student = account(3, Role.STUDENT);
+        var old = bearer(student);
+        student.changeSuspension(true);
+        mvc.perform(get("/me").header("Authorization", old)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/auth/login").contentType("application/json")
+                .content(LOGIN.replace("learner@example.org", student.getEmail())))
+                .andExpect(status().isUnauthorized());
+        student.changeSuspension(false);
+        mvc.perform(get("/me").header("Authorization", old)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminCannotSuspendAdmin() throws Exception {
+        var admin = account(2, Role.ADMIN);
+        when(users.findForUpdateById(2L)).thenReturn(Optional.of(admin));
+        mvc.perform(put("/admin/users/2/status").header("Authorization", bearer(admin))
+                .contentType("application/json").content("""
+                {"suspended":true,"reason":"Testing"}
+                """)).andExpect(status().isForbidden());
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void duplicateStatusWritesOnlyRecordOneEvent() throws Exception {
+        var student = account(3, Role.STUDENT);
+        var admin = bearer(account(2, Role.ADMIN));
+        when(users.findForUpdateById(3L)).thenReturn(Optional.of(student));
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(put("/admin/users/3/status").header("Authorization", admin)
+                    .contentType("application/json").content("""
+                    {"suspended":true,"reason":"Testing"}
+                    """)).andExpect(status().isOk()).andExpect(jsonPath("$.suspended").value(true))
+                    .andExpect(jsonPath("$.learningAccess").value(false));
+        }
+        verify(events).save(any());
+    }
+
+    @Test
+    void pendingApplicationPreventsDuplicate() throws Exception {
+        var user = account(3, Role.STUDENT);
+        when(users.findForUpdateByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(applications.existsByApplicantIdAndStatus(3L,
+                com.course_app.Course_App.account.InstructorApplication.Status.PENDING)).thenReturn(true);
+        mvc.perform(post("/me/instructor-applications").header("Authorization", bearer(user))
+                .contentType("application/json").content("""
+                {"motivation":"Teaching Java"}
+                """)).andExpect(status().isConflict());
+        verify(applications, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void approvalRequiresNewTokenAndPreservesLearningAccess() throws Exception {
+        var user = account(3, Role.STUDENT);
+        var old = bearer(user);
+        user.approveInstructor();
+        mvc.perform(get("/me").header("Authorization", old)).andExpect(status().isUnauthorized());
+        var token = "Bearer " + jwt.generateToken(new com.course_app.Course_App.account.AccountPrincipal(user));
+        mvc.perform(get("/my-learning").header("Authorization", token)).andExpect(status().isOk());
+        mvc.perform(get("/me").header("Authorization", token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("INSTRUCTOR"));
+    }
+
+    @Test
+    void validatesAdminPageAndRole() throws Exception {
+        var admin = bearer(account(2, Role.ADMIN));
+        mvc.perform(get("/admin/users?size=101").header("Authorization", admin)).andExpect(status().isBadRequest());
+        mvc.perform(get("/admin/users?role=FAKE").header("Authorization", admin)).andExpect(status().isBadRequest());
     }
 }

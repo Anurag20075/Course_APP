@@ -163,7 +163,7 @@ public class QuizService {
 
     private EnrollmentEntity membership(Long courseId, Principal principal, boolean lock) {
         var student = account(principal);
-        if (student.getRole() != Role.STUDENT) throw new AccessDeniedException("Student required");
+        if (!student.canAccessLearning()) throw new AccessDeniedException("Student required");
         var row = lock ? enrollments.findForUpdateByStudentIdAndCourseId(student.getId(), courseId)
                 : enrollments.findByStudentIdAndCourseId(student.getId(), courseId);
         return row.filter(e -> e.getStatus() != EnrollmentStatus.CANCELLED

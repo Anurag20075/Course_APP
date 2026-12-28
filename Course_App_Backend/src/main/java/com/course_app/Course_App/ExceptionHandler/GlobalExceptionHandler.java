@@ -40,12 +40,13 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.CONFLICT, "Data constraint conflict");
     }
 
-    @ExceptionHandler({InvalidCourseRequestException.class, MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            InvalidCourseRequestException.class, MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<ErrorResponse> invalidRequest() {
         return error(HttpStatus.BAD_REQUEST, "Invalid request");
     }
 
-    @ExceptionHandler(BadCredentialsException.class)
+    @ExceptionHandler({BadCredentialsException.class, org.springframework.security.authentication.DisabledException.class})
     public ResponseEntity<ErrorResponse> invalidCredentials() {
         return error(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }

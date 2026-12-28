@@ -6,6 +6,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import com.course_app.Course_App.Entity.UserEntity;
+import com.course_app.Course_App.account.AccountPrincipal;
 import com.course_app.Course_App.Repo.UserRepository;
 import com.course_app.Course_App.Service.MyUserDetailsService;
 
@@ -22,13 +23,6 @@ public class MyUserDetailsServiceImpl implements MyUserDetailsService {
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
 
-        // 2. Return Spring Security's User object.
-        // The .roles() method maps your dynamic role string ("STUDENT", "INSTRUCTOR",
-        // "ADMIN") directly.
-        return org.springframework.security.core.userdetails.User.builder()
-                .username(user.getEmail())
-                .password(user.getPassword())
-                .roles(user.getRole().name())
-                .build();
+        return new AccountPrincipal(user);
     }
 }

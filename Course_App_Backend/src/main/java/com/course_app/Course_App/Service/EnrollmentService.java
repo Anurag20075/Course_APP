@@ -38,6 +38,9 @@ public class EnrollmentService {
                 .orElseThrow(() -> new CourseNotFoundException(courseId));
         var existing = enrollments.findByStudentIdAndCourseId(student.getId(), courseId);
         if (existing.isEmpty()) {
+            if (student.getRole() != Role.STUDENT) {
+                throw new AccessDeniedException("Instructors may only resume prior enrollments");
+            }
             var created = enrollments.saveAndFlush(new EnrollmentEntity(student, course));
             return summary(created, progressFor(created));
         }
@@ -117,7 +120,7 @@ public class EnrollmentService {
 
     private UserEntity student(Principal principal) {
         var user = account(principal);
-        if (user.getRole() != Role.STUDENT) throw new AccessDeniedException("Student required");
+        if (!user.canAccessLearning()) throw new AccessDeniedException("Student required");
         return user;
     }
 

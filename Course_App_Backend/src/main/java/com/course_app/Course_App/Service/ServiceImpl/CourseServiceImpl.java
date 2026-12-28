@@ -58,7 +58,7 @@ public class CourseServiceImpl implements CourseService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "Instructor ID is required when an admin creates a course");
             }
-            owner = users.findById(request.instructorId()).filter(u -> u.getRole() == Role.INSTRUCTOR)
+            owner = users.findById(request.instructorId()).filter(u -> u.getRole() == Role.INSTRUCTOR && !u.isSuspended())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid instructor ID"));
         } else if (actor.getRole() == Role.INSTRUCTOR) {
             owner = actor;

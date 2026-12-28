@@ -12,6 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.course_app.Course_App.Service.MyUserDetailsService;
 import com.course_app.Course_App.utils.JwtUtils;
+import com.course_app.Course_App.account.AccountPrincipal;
 
 import io.jsonwebtoken.JwtException;
 import com.course_app.Course_App.Config.SecurityErrors;
@@ -45,18 +46,30 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return;
         }
 
+        if (authHeader.length() > 8192
+                || java.util.Collections.list(request.getHeaders("Authorization")).size() != 1) {
+            errors.write(response, 401, "Invalid or expired token");
+            return;
+        }
         String jwtToken = authHeader.substring(7);
         try {
-            String userName = jwtUtils.verifiedSubject(jwtToken);
+            var identity = jwtUtils.verify(jwtToken);
+            String userName = identity.subject();
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails user = userDetailsService.loadUserByUsername(userName);
-                if (!userName.equals(user.getUsername())) {
+                if (!(user instanceof AccountPrincipal account) || !account.isEnabled()
+                        || identity.tokenVersion() != account.tokenVersion() || !userName.equals(user.getUsername())) {
                     throw new JwtException("Invalid subject");
                 }
+                account.eraseCredentials();
                 var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
+        } catch (org.springframework.dao.DataAccessException e) {
+            SecurityContextHolder.clearContext();
+            errors.write(response, 503, "Authentication temporarily unavailable");
+            return;
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
             SecurityContextHolder.clearContext();
             errors.write(response, 401, "Invalid or expired token");

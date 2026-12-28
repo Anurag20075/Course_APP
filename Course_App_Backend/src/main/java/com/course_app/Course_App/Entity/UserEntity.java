@@ -37,4 +37,38 @@ public class UserEntity {
     @Column(unique= true, nullable=false)
     private String username;
 
+    @Column(length = 120)
+    private String displayName;
+
+    @Column(length = 1000)
+    private String bio;
+
+    @Column(nullable = false)
+    private boolean suspended;
+
+    @Column(nullable = false)
+    private long tokenVersion;
+
+    @Column(nullable = false)
+    private boolean formerStudent;
+
+    public boolean canAccessLearning() {
+        return !suspended && (role == Role.STUDENT || (role == Role.INSTRUCTOR && formerStudent));
+    }
+
+    public void approveInstructor() {
+        if (role != Role.STUDENT || suspended) throw new IllegalStateException();
+        formerStudent = true;
+        role = Role.INSTRUCTOR;
+        tokenVersion++;
+    }
+
+    public void changeSuspension(boolean value) {
+        if (role == Role.ADMIN) throw new IllegalStateException();
+        if (suspended != value) {
+            suspended = value;
+            tokenVersion++;
+        }
+    }
+
 }

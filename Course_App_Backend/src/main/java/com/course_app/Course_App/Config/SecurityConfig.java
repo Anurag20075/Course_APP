@@ -22,14 +22,16 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.course_app.Course_App.Filter.JwtAuthFilter;
 
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private JwtAuthFilter jwtAuthFilter;
+    private final JwtAuthFilter jwtAuthFilter;
 
-    private UserDetailsService userDetailsService;
+    private final UserDetailsService userDetailsService;
 
     public SecurityConfig(UserDetailsService userDetailsService, JwtAuthFilter jwtAuthFilter) {
         this.userDetailsService = userDetailsService;
@@ -37,77 +39,83 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrors errors) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrors errors,
+            @org.springframework.beans.factory.annotation.Qualifier("corsConfigurationSource") CorsConfigurationSource corsConfigurationSource, AuthRateLimitFilter rateLimit) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                // âœ… Update: Explicitly wire your custom CORS configuration source bean here
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) -> errors.write(res, 401, "Authentication required"))
                         .accessDeniedHandler((req, res, e) -> errors.write(res, 403, "Access denied")))
                 .authorizeHttpRequests(auth -> auth
-                        // âœ… Update: Permit all browser CORS pre-flight OPTIONS requests before anything else
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // Public endpoints
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/certificates/verify/*").permitAll()
 
-                        // 1. STUDENT Restrictions
                         .requestMatchers("/courses/enroll/**").hasRole("STUDENT")
-                        .requestMatchers("/courses/*/enroll", "/my-learning", "/my-learning/**").hasRole("STUDENT")
+                        .requestMatchers("/courses/*/enroll", "/my-learning", "/my-learning/**")
+                            .hasAnyAuthority("ROLE_STUDENT", "PRIOR_LEARNING")
+                        .requestMatchers("/me", "/me/**").authenticated()
                         .requestMatchers("/instructor/courses/*/quizzes", "/instructor/courses/*/quizzes/**")
                             .hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers("/instructor/courses/*/students").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/courses", "/courses/search", "/courses/{id:[0-9]+}").permitAll()
 
-                        // 2. INSTRUCTOR Restrictions (Admin can also manage courses)
                         .requestMatchers("/courses/*/modules", "/courses/*/modules/**")
                             .hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/courses/**").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/courses/**").hasAnyRole("INSTRUCTOR", "ADMIN")
 
-                        // 3. ADMIN Only Restrictions
                         .requestMatchers(HttpMethod.DELETE, "/courses/**").hasRole("ADMIN")
                         .requestMatchers("/courses/**").denyAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
 
-                        // Any other request must be authenticated
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(rateLimit, JwtAuthFilter.class);
 
         return http.build();
     }
 
-    // âœ… CORS configuration bean â€” allows React frontend to communicate with backend
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.origins}") List<String> origins) {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Allow your React frontend origin (Vite = 5173, CRA = 3000)
-        configuration.setAllowedOrigins(List.of(
-                "http://localhost:5173",
-                "http://localhost:3000"));
+        configuration.setAllowedOrigins(origins);
+        configuration.setExposedHeaders(List.of("Content-Disposition", "Retry-After"));
 
-        // Allow all standard HTTP methods
         configuration.setAllowedMethods(List.of(
                 "GET", "POST", "PUT", "DELETE", "OPTIONS"));
 
-        // Allow all headers including Authorization (required for JWT Bearer token)
         configuration.setAllowedHeaders(List.of("*"));
 
-        // Allow credentials (cookies, Authorization header)
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
-        // Apply CORS config to all routes
         source.registerCorsConfiguration("/**", configuration);
 
         return source;
+    }
+
+    // These filters belong exclusively to the Spring Security chain.
+    @Bean
+    FilterRegistrationBean<JwtAuthFilter> jwtRegistration(JwtAuthFilter filter) {
+        var registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<AuthRateLimitFilter> rateLimitRegistration(AuthRateLimitFilter filter) {
+        var registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

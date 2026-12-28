@@ -101,7 +101,7 @@ public class CertificateService {
 
     private UserEntity account(Principal principal, Role role) {
         if (principal == null) throw new AccessDeniedException("Authentication required");
-        return users.findByEmail(principal.getName()).filter(u -> u.getRole() == role)
+        return users.findByEmail(principal.getName()).filter(u -> role == Role.STUDENT ? u.canAccessLearning() : u.getRole() == role)
                 .orElseThrow(() -> new AccessDeniedException("Access denied"));
     }
 

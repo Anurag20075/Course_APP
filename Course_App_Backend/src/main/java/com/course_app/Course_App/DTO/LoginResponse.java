@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class LoginResponse {
 
+    @lombok.ToString.Exclude
     private String token;
     private String email;
     private String role;
