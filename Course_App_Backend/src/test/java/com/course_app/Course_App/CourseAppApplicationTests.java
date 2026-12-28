@@ -47,6 +47,9 @@ class CourseAppApplicationTests {
     @Autowired MockMvc mvc;
     @Autowired PasswordEncoder encoder;
     @Autowired ObjectMapper mapper;
+    @MockitoBean com.course_app.Course_App.quiz.QuizRepository quizzes;
+    @MockitoBean com.course_app.Course_App.quiz.QuizAttemptRepository quizAttempts;
+    @MockitoBean com.course_app.Course_App.certificate.CertificateRepository certificates;
     @MockitoBean UserRepository users;
     @MockitoBean CourseRepo courses;
     @MockitoBean EnrollmentRepository enrollments;
@@ -486,5 +489,84 @@ class CourseAppApplicationTests {
         counts(0, 0);
         mvc.perform(get("/my-learning/7/progress").header("Authorization", bearer(row.getStudent())))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.progress.percentage").value(0));
+    }
+
+    @Test
+    void quizEndpointsEnforceRolesAndEnrollment() throws Exception {
+        String manage = "/instructor/courses/7/quizzes";
+        String learn = "/my-learning/7/quizzes";
+        mvc.perform(get(learn)).andExpect(status().isUnauthorized());
+        mvc.perform(get(manage).header("Authorization", bearer(account(3, Role.STUDENT))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(learn).header("Authorization", bearer(account(1, Role.INSTRUCTOR))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(learn).header("Authorization", bearer(account(3, Role.STUDENT))))
+                .andExpect(status().isNotFound());
+        when(courses.findById(7L)).thenReturn(Optional.of(published()));
+        mvc.perform(get(manage + "/1/results").header("Authorization", bearer(account(2, Role.INSTRUCTOR))))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(quizzes, quizAttempts);
+    }
+
+    @Test
+    void validatesNestedQuizFields() throws Exception {
+        mvc.perform(post("/instructor/courses/7/quizzes").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .contentType("application/json").content("""
+                    {"title":"Java","passPercentage":70,"maxAttempts":2,
+                     "questions":[{"prompt":"Example","options":["one"],"correctIndex":0}]}
+                    """)).andExpect(status().isBadRequest());
+        verifyNoInteractions(quizzes);
+    }
+
+    @Test
+    void cancelledStudentCannotAttemptQuiz() throws Exception {
+        var row = learningRow();
+        row.cancel();
+        mvc.perform(post("/my-learning/7/quizzes/1/attempts").header("Authorization", bearer(row.getStudent()))
+                .contentType("application/json").content("""
+                    {"attemptNumber":1,"answers":[{"questionId":1,"optionIndex":0}]}
+                    """)).andExpect(status().isNotFound());
+        verifyNoInteractions(quizzes, quizAttempts);
+    }
+
+    @Test
+    void certificateAccessRequiresRoleAndOwnership() throws Exception {
+        var url = "/my-learning/7/certificate";
+        mvc.perform(put(url)).andExpect(status().isUnauthorized());
+        mvc.perform(put(url).header("Authorization", bearer(account(1, Role.INSTRUCTOR))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(url + "/pdf").header("Authorization", bearer(account(4, Role.STUDENT))))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/admin/certificates/" + UUID.randomUUID() + "/revoke")
+                .header("Authorization", bearer(account(4, Role.STUDENT)))).andExpect(status().isForbidden());
+        verifyNoInteractions(certificates);
+    }
+
+    @Test
+    void incompleteEnrollmentCannotClaimCertificate() throws Exception {
+        var row = learningRow();
+        mvc.perform(put("/my-learning/7/certificate").header("Authorization", bearer(row.getStudent())))
+                .andExpect(status().isConflict());
+        verifyNoInteractions(certificates);
+    }
+
+    @Test
+    void publicVerificationDoesNotExposeEnrollmentOrEmail() throws Exception {
+        var row = learningRow();
+        row.complete(java.time.LocalDateTime.now());
+        when(certificates.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        var result = mvc.perform(put("/my-learning/7/certificate").header("Authorization", bearer(row.getStudent())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("VALID"))
+                .andReturn().getResponse().getContentAsString();
+        var code = mapper.readTree(result).get("verificationCode").asString();
+        var saved = org.mockito.ArgumentCaptor.forClass(com.course_app.Course_App.certificate.Certificate.class);
+        verify(certificates).saveAndFlush(saved.capture());
+        when(certificates.findByVerificationCode(code)).thenReturn(Optional.of(saved.getValue()));
+        mvc.perform(get("/certificates/verify/" + code)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.recipient").value("user3"))
+                .andExpect(jsonPath("$.enrollmentId").doesNotExist())
+                .andExpect(jsonPath("$.email").doesNotExist())
+                .andExpect(jsonPath("$.studentId").doesNotExist());
+        mvc.perform(get("/certificates/verify/bad-code")).andExpect(status().isNotFound());
     }
 }

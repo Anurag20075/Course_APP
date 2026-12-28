@@ -53,10 +53,13 @@ public class SecurityConfig {
 
                         // Public endpoints
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/certificates/verify/*").permitAll()
 
                         // 1. STUDENT Restrictions
                         .requestMatchers("/courses/enroll/**").hasRole("STUDENT")
                         .requestMatchers("/courses/*/enroll", "/my-learning", "/my-learning/**").hasRole("STUDENT")
+                        .requestMatchers("/instructor/courses/*/quizzes", "/instructor/courses/*/quizzes/**")
+                            .hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers("/instructor/courses/*/students").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/courses", "/courses/search", "/courses/{id:[0-9]+}").permitAll()
 
