@@ -44,6 +44,12 @@ public class EnrollmentEntity {
         this.course = course;
     }
 
+    public void complete(LocalDateTime time) {
+        if (status != EnrollmentStatus.ACTIVE) throw new IllegalStateException();
+        status = EnrollmentStatus.COMPLETED;
+        completedAt = time;
+    }
+
     public void cancel() {
         if (status != EnrollmentStatus.ACTIVE) throw new IllegalStateException();
         status = EnrollmentStatus.CANCELLED;

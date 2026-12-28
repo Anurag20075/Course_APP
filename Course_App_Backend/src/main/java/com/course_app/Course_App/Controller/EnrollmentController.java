@@ -35,6 +35,16 @@ public class EnrollmentController {
         return service.course(courseId, principal);
     }
 
+    @PutMapping("/my-learning/{courseId}/lessons/{lessonId}/complete")
+    public Enrollment complete(@PathVariable Long courseId, @PathVariable Long lessonId, Principal principal) {
+        return service.completeLesson(courseId, lessonId, principal);
+    }
+
+    @GetMapping("/my-learning/{courseId}/progress")
+    public Enrollment progress(@PathVariable Long courseId, Principal principal) {
+        return service.progress(courseId, principal);
+    }
+
     @GetMapping("/instructor/courses/{courseId}/students")
     public List<Student> students(@PathVariable Long courseId, Principal principal) {
         return service.roster(courseId, principal);

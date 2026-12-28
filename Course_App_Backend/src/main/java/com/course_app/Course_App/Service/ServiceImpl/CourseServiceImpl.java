@@ -55,10 +55,11 @@ public class CourseServiceImpl implements CourseService {
         UserEntity owner;
         if (actor.getRole() == Role.ADMIN) {
             if (request.instructorId() == null) {
-                throw new InvalidCourseRequestException();
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Instructor ID is required when an admin creates a course");
             }
             owner = users.findById(request.instructorId()).filter(u -> u.getRole() == Role.INSTRUCTOR)
-                    .orElseThrow(InvalidCourseRequestException::new);
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid instructor ID"));
         } else if (actor.getRole() == Role.INSTRUCTOR) {
             owner = actor;
         } else {
@@ -90,7 +91,8 @@ public class CourseServiceImpl implements CourseService {
         CourseStatus status = request.status() == null ? course.getStatus() : request.status();
         if (status == CourseStatus.DRAFT && course.getStatus() == CourseStatus.PUBLISHED
                 && enrollments.existsByCourseIdAndStatusNot(id, EnrollmentStatus.CANCELLED)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Enrolled students still have access to this course");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Enrolled students still have access to this course");
         }
         String video = request.videoUrl() == null ? course.getVideoUrl() : VideoId.parse(request.videoUrl());
         if (status == CourseStatus.PUBLISHED && video == null) {

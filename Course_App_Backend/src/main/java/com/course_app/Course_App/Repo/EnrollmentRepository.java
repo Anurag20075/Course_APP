@@ -13,6 +13,9 @@ public interface EnrollmentRepository extends JpaRepository<EnrollmentEntity, Lo
     List<EnrollmentEntity> findByStudentIdAndStatusNotAndCourseStatusOrderByEnrolledAtDescIdDesc(
             Long studentId, EnrollmentStatus excluded, CourseStatus visibility);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<EnrollmentEntity> findForUpdateByStudentIdAndCourseId(Long studentId, Long courseId);
+
     @EntityGraph(attributePaths = "student")
     List<EnrollmentEntity> findByCourseIdAndStatusNotOrderByIdAsc(Long courseId, EnrollmentStatus excluded);
 

@@ -21,6 +21,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import com.course_app.Course_App.Entity.Role;
 import com.course_app.Course_App.Entity.EnrollmentEntity;
+import com.course_app.Course_App.Entity.LessonEntity;
+import com.course_app.Course_App.Repo.LessonProgressRepository;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.course_app.Course_App.Entity.EnrollmentStatus;
 import com.course_app.Course_App.Repo.EnrollmentRepository;
 import com.course_app.Course_App.Entity.UserEntity;
@@ -47,6 +50,7 @@ class CourseAppApplicationTests {
     @MockitoBean UserRepository users;
     @MockitoBean CourseRepo courses;
     @MockitoBean EnrollmentRepository enrollments;
+    @MockitoBean LessonProgressRepository completions;
     @MockitoBean com.course_app.Course_App.Repo.ModuleRepository modules;
     @MockitoBean com.course_app.Course_App.Repo.LessonRepository lessons;
 
@@ -327,7 +331,12 @@ class CourseAppApplicationTests {
     @Test
     void authenticatedStudentOwnsEnrollment() throws Exception {
         when(courses.findForUpdateById(7L)).thenReturn(Optional.of(published()));
-        when(enrollments.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        when(enrollments.saveAndFlush(any())).thenAnswer(call -> {
+            EnrollmentEntity row = call.getArgument(0);
+            ReflectionTestUtils.setField(row, "id", 11L);
+            return row;
+        });
+        counts(0, 2);
         mvc.perform(post("/courses/7/enroll?studentId=42").header("Authorization", bearer(account(3, Role.STUDENT))))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("ACTIVE"));
         verify(enrollments).saveAndFlush(argThat(e -> e.getStudent().getId().equals(3L)));
@@ -356,6 +365,9 @@ class CourseAppApplicationTests {
         var student = account(3, Role.STUDENT);
         var course = published();
         var row = new EnrollmentEntity(student, course);
+        ReflectionTestUtils.setField(row, "id", 11L);
+        when(enrollments.findForUpdateByStudentIdAndCourseId(3L, 7L)).thenReturn(Optional.of(row));
+        counts(1, 2);
         when(courses.findForUpdateById(7L)).thenReturn(Optional.of(course));
         when(enrollments.findByStudentIdAndCourseId(3L, 7L)).thenReturn(Optional.of(row));
         var token = bearer(student);
@@ -391,5 +403,88 @@ class CourseAppApplicationTests {
                 .contentType("application/json").content(COURSE.replace("PUBLISHED", "DRAFT")))
                 .andExpect(status().isConflict());
         verify(courses, never()).save(any());
+    }
+
+    private void counts(long done, long total) {
+        var counts = mock(LessonProgressRepository.Counts.class);
+        when(counts.getEnrollmentId()).thenReturn(11L);
+        when(counts.getDone()).thenReturn(done);
+        when(counts.getTotal()).thenReturn(total);
+        when(completions.counts(List.of(11L))).thenReturn(List.of(counts));
+    }
+
+    private EnrollmentEntity learningRow() {
+        var row = new EnrollmentEntity(account(3, Role.STUDENT), published());
+        when(courses.findForUpdateById(7L)).thenReturn(Optional.of(row.getCourse()));
+        ReflectionTestUtils.setField(row, "id", 11L);
+        when(enrollments.findForUpdateByStudentIdAndCourseId(3L, 7L)).thenReturn(Optional.of(row));
+        when(enrollments.findByStudentIdAndCourseId(3L, 7L)).thenReturn(Optional.of(row));
+        return row;
+    }
+
+    private static final String COMPLETE = "/my-learning/7/lessons/12/complete";
+
+    @Test
+    void finalLessonCompletesOnceAndKeepsTimestamp() throws Exception {
+        var row = learningRow();
+        when(lessons.findByIdAndCourseId(12L, 7L)).thenReturn(Optional.of(new LessonEntity()));
+        when(completions.existsByEnrollmentIdAndLessonId(11L, 12L)).thenReturn(false, true);
+        counts(2, 2);
+        var token = bearer(row.getStudent());
+        mvc.perform(put(COMPLETE).header("Authorization", token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.progress.percentage").value(100));
+        var timestamp = row.getCompletedAt();
+        mvc.perform(put(COMPLETE).header("Authorization", token)).andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertEquals(timestamp, row.getCompletedAt());
+        verify(completions, times(1)).saveAndFlush(any());
+        mvc.perform(delete("/courses/7/enroll").header("Authorization", token)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void rejectsForeignLesson() throws Exception {
+        var row = learningRow();
+        mvc.perform(put(COMPLETE).header("Authorization", bearer(row.getStudent())))
+                .andExpect(status().isNotFound());
+        verify(lessons).findByIdAndCourseId(12L, 7L);
+        verifyNoInteractions(completions);
+    }
+
+    @Test
+    void cancelledMembershipCannotReadOrWriteProgress() throws Exception {
+        var row = learningRow();
+        row.cancel();
+        var token = bearer(row.getStudent());
+        mvc.perform(put(COMPLETE).header("Authorization", token)).andExpect(status().isNotFound());
+        mvc.perform(get("/my-learning/7/progress").header("Authorization", token)).andExpect(status().isNotFound());
+        verifyNoInteractions(completions);
+    }
+
+    @Test
+    void onlyEnrolledStudentCanRecordCompletion() throws Exception {
+        mvc.perform(put(COMPLETE)).andExpect(status().isUnauthorized());
+        mvc.perform(put(COMPLETE).header("Authorization", bearer(account(1, Role.INSTRUCTOR))))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(COMPLETE + "?studentId=3").header("Authorization", bearer(account(4, Role.STUDENT))))
+                .andExpect(status().isNotFound());
+        verifyNoInteractions(completions);
+    }
+
+    @Test
+    void partialProgressRemainsActive() throws Exception {
+        var row = learningRow();
+        when(lessons.findByIdAndCourseId(12L, 7L)).thenReturn(Optional.of(new LessonEntity()));
+        counts(1, 3);
+        mvc.perform(put(COMPLETE).header("Authorization", bearer(row.getStudent())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.progress.percentage").value(33));
+    }
+
+    @Test
+    void noLessonsMeansZeroProgress() throws Exception {
+        var row = learningRow();
+        counts(0, 0);
+        mvc.perform(get("/my-learning/7/progress").header("Authorization", bearer(row.getStudent())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.progress.percentage").value(0));
     }
 }
