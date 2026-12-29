@@ -22,7 +22,7 @@ public final class AccountDto {
                               LocalDateTime reviewedAt, String feedback) {}
     public record Event(Long adminId, boolean suspended, String reason, LocalDateTime changedAt) {}
     public record Results<T>(List<T> items, int page, int size, long total, int totalPages) {
-        static <T> Results<T> of(Page<T> rows) {
+        public static <T> Results<T> of(Page<T> rows) {
             return new Results<>(rows.getContent(), rows.getNumber(), rows.getSize(),
                     rows.getTotalElements(), rows.getTotalPages());
         }

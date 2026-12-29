@@ -55,6 +55,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/certificates/verify/*").permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/courses/{id:[0-9]+}/curriculum").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/instructor/dashboard", "/instructor/courses")
+                            .hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.GET, "/instructor/courses/{id}")
+                            .hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers("/courses/enroll/**").hasRole("STUDENT")
                         .requestMatchers("/courses/*/enroll", "/my-learning", "/my-learning/**")
                             .hasAnyAuthority("ROLE_STUDENT", "PRIOR_LEARNING")

@@ -5,6 +5,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.util.Optional;
+import com.course_app.Course_App.catalog.CatalogDto.*;
+import com.course_app.Course_App.certificate.Certificate;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import java.util.List;
 import com.course_app.Course_App.Entity.CourseEntity;
 import com.course_app.Course_App.Entity.CourseStatus;
@@ -186,6 +191,99 @@ class CourseAppApplicationTests {
     }
 
     @Autowired JwtUtils jwt;
+
+    private static final PageRequest FIRST = PageRequest.of(0, 20, Sort.by("id").descending());
+    private static final ManagedCourse DRAFT = new ManagedCourse(7L, "Java", "Basics", "abcdefghijk",
+            CourseStatus.DRAFT, 1L, "user1", 0, 2, 3);
+
+    @Test
+    void instructorListUsesAuthenticatedOwnerEvenWithSpoofedFilter() throws Exception {
+        when(courses.managedCourses(1L, CourseStatus.DRAFT, "Java", FIRST))
+                .thenReturn(new PageImpl<>(List.of(DRAFT), FIRST, 1));
+        mvc.perform(get("/instructor/courses").header("Authorization", bearer(account(1, Role.INSTRUCTOR)))
+                .param("instructorId", "99").param("status", "DRAFT").param("q", " Java "))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].instructorId").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @Test
+    void draftDetailsAreScopedToOwnerUnlessAdmin() throws Exception {
+        when(courses.managedCourse(7L, 1L)).thenReturn(Optional.of(DRAFT));
+        when(courses.managedCourse(7L, null)).thenReturn(Optional.of(DRAFT));
+        mvc.perform(get("/instructor/courses/7").header("Authorization", bearer(account(1, Role.INSTRUCTOR))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DRAFT"));
+        mvc.perform(get("/instructor/courses/7").header("Authorization", bearer(account(2, Role.INSTRUCTOR))))
+                .andExpect(status().isNotFound());
+        verify(courses).managedCourse(7L, 2L);
+        mvc.perform(get("/instructor/courses/7").header("Authorization", bearer(account(3, Role.ADMIN))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.videoUrl").value("abcdefghijk"));
+    }
+
+    @Test
+    void instructorCountsAreScoped() throws Exception {
+        when(courses.instructorDashboard(1L)).thenReturn(new Dashboard(2, 1, 1, 5, 3, 2, 8, 4, 1));
+        mvc.perform(get("/instructor/dashboard").header("Authorization", bearer(account(1, Role.INSTRUCTOR))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.uniqueStudents").value(5))
+                .andExpect(jsonPath("$.totalCertificatesIssued").value(1));
+    }
+
+    @Test
+    void administratorCanFilterAllCourses() throws Exception {
+        var page = PageRequest.of(1, 1, Sort.by("id").descending());
+        when(courses.managedCourses(1L, null, "", page)).thenReturn(new PageImpl<>(List.of(DRAFT), page, 2));
+        mvc.perform(get("/admin/courses?instructorId=1&page=1&size=1")
+                .header("Authorization", bearer(account(3, Role.ADMIN))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.items[0].lessonCount").value(3));
+    }
+
+    @Test
+    void administratorCanFilterRevokedCertificates() throws Exception {
+        var cert = mock(Certificate.class);
+        when(cert.getRecipient()).thenReturn("Original name");
+        when(cert.getRevokedAt()).thenReturn(java.time.LocalDateTime.now());
+        when(certificates.search(7L, true, "name", FIRST)).thenReturn(new PageImpl<>(List.of(cert), FIRST, 1));
+        mvc.perform(get("/admin/certificates?courseId=7&status=REVOKED&q=name")
+                .header("Authorization", bearer(account(3, Role.ADMIN))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].studentName").value("Original name"))
+                .andExpect(jsonPath("$.items[0].status").value("REVOKED"))
+                .andExpect(jsonPath("$.items[0].enrollment").doesNotExist());
+    }
+
+    @Test
+    void publicPreviewGroupsLessonsAndKeepsEmptyModulesWithoutPrivateContent() throws Exception {
+        when(courses.publishedOutline(7L)).thenReturn(List.of(
+                new CourseRepo.OutlineRow(1L, "Basics", 1, 3L, "One", 1),
+                new CourseRepo.OutlineRow(1L, "Basics", 1, 4L, "Two", 2),
+                new CourseRepo.OutlineRow(2L, "Next", 2, null, null, null)));
+        mvc.perform(get("/courses/7/curriculum")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalLessons").value(2)).andExpect(jsonPath("$.totalModules").value(2))
+                .andExpect(jsonPath("$.modules[0].lessons[1].title").value("Two"))
+                .andExpect(jsonPath("$.modules[1].lessons").isEmpty())
+                .andExpect(jsonPath("$..videoId").doesNotExist()).andExpect(jsonPath("$..description").doesNotExist());
+        mvc.perform(get("/courses/8/curriculum")).andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/admin/courses", "/admin/certificates", "/instructor/dashboard",
+            "/instructor/courses", "/instructor/courses/7"})
+    void managementReadsRejectAnonymousAndStudent(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header("Authorization", bearer(account(2, Role.STUDENT))))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(courses, certificates);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/admin/courses?size=101", "/admin/courses?instructorId=0",
+            "/admin/certificates?page=-1", "/admin/certificates?status=INVALID"})
+    void adminFiltersAreValidatedAndInstructorCannotUseThem(String path) throws Exception {
+        mvc.perform(get(path).header("Authorization", bearer(account(2, Role.INSTRUCTOR))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path).header("Authorization", bearer(account(3, Role.ADMIN))))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(courses, certificates);
+    }
 
     private static final String COURSE = """
             {"title":"Java","description":"Basics","videoUrl":"https://youtu.be/abcdefghijk",
