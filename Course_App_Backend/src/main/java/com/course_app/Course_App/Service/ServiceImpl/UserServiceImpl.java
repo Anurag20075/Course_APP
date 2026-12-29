@@ -1,6 +1,6 @@
 package com.course_app.Course_App.Service.ServiceImpl;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import com.course_app.Course_App.Entity.Role;
 import com.course_app.Course_App.exception.UsernameTakenException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,13 +13,11 @@ import com.course_app.Course_App.Service.UserService;
 import com.course_app.Course_App.exception.EmailAlreadyExistsException;
 
 @Service
+@RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public UserEntity registerUser(RegisterReq request) {

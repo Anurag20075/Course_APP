@@ -19,6 +19,7 @@ public interface CourseRepo extends JpaRepository<CourseEntity, Long> {
     @EntityGraph(attributePaths = "instructor")
     List<CourseEntity> findByStatus(CourseStatus status);
 
+    @EntityGraph(attributePaths = "instructor")
     Optional<CourseEntity> findByIdAndStatus(Long id, CourseStatus status);
 
     @Query("""

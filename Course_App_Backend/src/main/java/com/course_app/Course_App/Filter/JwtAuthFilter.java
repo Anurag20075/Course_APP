@@ -41,16 +41,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         final String authHeader = request.getHeader("Authorization");
 
+        if (authHeader != null && (authHeader.length() > 8192 || authHeader.contains(",")
+                || java.util.Collections.list(request.getHeaders("Authorization")).size() != 1)) {
+            errors.write(response, 401, "Invalid or expired token");
+            return;
+        }
         if (authHeader == null || !authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        if (authHeader.length() > 8192
-                || java.util.Collections.list(request.getHeaders("Authorization")).size() != 1) {
-            errors.write(response, 401, "Invalid or expired token");
-            return;
-        }
         String jwtToken = authHeader.substring(7);
         try {
             var identity = jwtUtils.verify(jwtToken);

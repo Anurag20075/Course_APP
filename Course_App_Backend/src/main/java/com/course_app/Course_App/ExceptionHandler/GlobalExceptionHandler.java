@@ -40,7 +40,8 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.CONFLICT, "Data constraint conflict");
     }
 
-    @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+    @ExceptionHandler({org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
             InvalidCourseRequestException.class, MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<ErrorResponse> invalidRequest() {
         return error(HttpStatus.BAD_REQUEST, "Invalid request");
@@ -64,6 +65,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
     public ResponseEntity<ErrorResponse> status(org.springframework.web.server.ResponseStatusException ex) {
         return error(HttpStatus.valueOf(ex.getStatusCode().value()), ex.getReason());
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> unsupportedMediaType() {
+        return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type");
+    }
+
+    @ExceptionHandler({org.springframework.dao.DataAccessResourceFailureException.class,
+            org.springframework.transaction.CannotCreateTransactionException.class,
+            org.springframework.security.authentication.InternalAuthenticationServiceException.class})
+    public ResponseEntity<ErrorResponse> unavailable() {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable");
     }
 
     @ExceptionHandler(Exception.class)

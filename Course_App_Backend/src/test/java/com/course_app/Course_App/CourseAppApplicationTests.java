@@ -123,6 +123,41 @@ class CourseAppApplicationTests {
     }
 
     @Test
+    void rejectsAmbiguousAuthorizationBeforeCatalogAccess() throws Exception {
+        mvc.perform(get("/courses").header("Authorization", "Basic ignored", "Bearer invalid"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/courses").header("Authorization", "Basic ignored, Bearer invalid"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(users, courses);
+    }
+
+    @Test
+    void rejectsOversizedUtf8PasswordBeforeLookup() throws Exception {
+        mvc.perform(post("/auth/login").contentType("application/json")
+                .content(LOGIN.replace("sample-pass", "é".repeat(37))))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(users);
+    }
+
+    @Test
+    void reportsClientErrorsWithoutRepositoryCalls() throws Exception {
+        mvc.perform(get("/courses/search")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+        mvc.perform(post("/auth/login").contentType("text/plain").content(LOGIN))
+                .andExpect(status().isUnsupportedMediaType());
+        verifyNoInteractions(users, courses);
+    }
+
+    @Test
+    void loginOutageDoesNotExposeDatabaseDetails() throws Exception {
+        when(users.findByEmail(anyString())).thenThrow(
+                new org.springframework.dao.DataAccessResourceFailureException("private database details"));
+        mvc.perform(post("/auth/login").contentType("application/json").content(LOGIN))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Service temporarily unavailable"));
+    }
+
+    @Test
     void onlyCatalogIsPublic() throws Exception {
         mvc.perform(get("/courses")).andExpect(status().isOk());
         mvc.perform(get("/courses/enroll/1")).andExpect(status().isUnauthorized());

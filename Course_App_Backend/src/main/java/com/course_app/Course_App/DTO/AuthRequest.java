@@ -16,5 +16,12 @@ public class AuthRequest {
     private String email;
     @ToString.Exclude
     @NotBlank
+    @Size(max = 72)
     private String password;
+
+    @AssertTrue
+    public boolean isPasswordWithinBcryptLimit() {
+        return password == null || (password.length() <= 72
+                && password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72);
+    }
 }
