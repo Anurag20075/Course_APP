@@ -18,7 +18,7 @@ Protected requests return 401 without authentication and 403 for unauthorized ro
 
 ## Links and verification
 
-Set CERTIFICATE_BASE_URL to the publicly reachable HTTPS backend origin before issuing real PDFs, for example https://learn.example.org. The default http://localhost:8080 only works on the machine running the backend. The URL may include a deployment path, but no query, credentials or fragment. The server never builds verification links from client-provided Host headers.
+Set CERTIFICATE_BASE_URL to the publicly reachable HTTPS frontend origin before issuing real PDFs, for example https://learn.example.org. The default http://localhost:5173 opens the local Vite verification page. Serve the frontend at /certificates/verify/{code} and proxy /api to Spring Boot. A phone scanning a QR code needs a reachable public origin instead of localhost. The URL may include a deployment path, but no query, credentials or fragment. The server never builds verification links from client-provided Host headers.
 
 Anyone with the link can see the valid public record, including the username. Avoid personal information in usernames. Compare the record fields with the presented document on the trusted domain. A copied QR code alone does not authenticate a modified PDF. Downloads are generated on demand with PDFBox and ZXing. No PDF files or QR images are stored in MySQL. Revocation affects online verification and future downloads but cannot recall existing files. Keep the verification origin stable for previously distributed links.
 

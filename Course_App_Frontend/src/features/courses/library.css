@@ -1,0 +1,359 @@
+.landing nav a.active:after {
+  transform: scaleX(1);
+}
+.library {
+  overflow-wrap: anywhere;
+}
+.discovery,
+.spot .wrap,
+.libraryEnd .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(18px, 3vw, 48px);
+}
+.discovery {
+  padding: clamp(35px, 4vw, 70px) 0;
+}
+.library h1 {
+  font-size: clamp(50px, 6.4vw, 100px);
+  line-height: 0.99;
+  letter-spacing: -0.07em;
+}
+.discovery h1 span {
+  display: block;
+}
+.discovery h1 span:last-child {
+  color: var(--orange);
+}
+.discovery p {
+  margin: 22px 0 0;
+  max-width: 44ch;
+}
+.libraryArt svg {
+  width: 100%;
+  max-height: 360px;
+}
+.discovery form {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 2px solid var(--ink);
+  padding: 0 clamp(14px, 2vw, 30px);
+  background: #fffdf8;
+  border-radius: 12px;
+  box-shadow: 4px 5px var(--ink);
+  transition: box-shadow 0.2s;
+}
+.discovery form:focus-within {
+  box-shadow:
+    4px 5px var(--ink),
+    0 0 0 7px var(--sage);
+}
+.discovery input {
+  min-width: 0;
+  border: 0;
+  box-shadow: none;
+  padding: clamp(17px, 1.6vw, 26px) 0;
+  margin: 0;
+  font-size: clamp(16px, 1.5vw, 22px);
+}
+.discovery input::placeholder {
+  color: #5e665e;
+}
+.discovery form button {
+  padding: 8px;
+}
+.discovery form svg {
+  flex: none;
+}
+.directions {
+  padding: 30px 0 var(--gap);
+}
+.library .directions h2 {
+  font-size: clamp(36px, 4vw, 60px);
+}
+.directions p {
+  margin: 10px 0 24px;
+}
+.directions > div,
+.shelf {
+  display: grid;
+  gap: clamp(18px, 2vw, 30px);
+}
+.directions > div {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.paper0 {
+  background: var(--yellow);
+}
+.paper1 {
+  background: var(--orange);
+}
+.paper2 {
+  background: var(--sage);
+}
+.paper3,
+.spot {
+  background: var(--green);
+  color: var(--paper);
+}
+.directions button,
+.edition {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  transition:
+    translate 0.2s,
+    box-shadow 0.2s;
+  text-align: left;
+}
+.directions button {
+  padding: 18px 24px 24px;
+  font-size: 15px;
+  max-width: 460px;
+}
+.directions button > svg {
+  max-height: 155px;
+  width: 100%;
+  transition: transform 0.25s;
+}
+.directions button:hover > svg {
+  transform: rotate(-4deg) scale(1.04);
+}
+.directions strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 15px;
+}
+.directions strong svg {
+  flex: none;
+}
+.library :is(.directions button, .edition):is(:hover, :focus-visible) {
+  translate: 0 -5px;
+  box-shadow: 5px 6px var(--ink);
+}
+.library :is(.directions button, .edition):active {
+  translate: 0 1px;
+  transition-duration: 0.12s;
+}
+.spot .wrap,
+.libraryEnd .wrap {
+  padding-block: clamp(56px, 7vw, 116px);
+}
+.spot .eyebrow {
+  color: var(--yellow);
+}
+.spot .btn,
+.libraryEnd {
+  background: var(--yellow);
+  color: var(--green);
+}
+.library .spot h1 {
+  font-size: clamp(42px, 5vw, 78px);
+}
+.book {
+  width: min(83%, 380px);
+  margin: auto;
+  transform: rotate(6deg);
+  box-shadow: 10px 12px var(--ink);
+  border-radius: 7px;
+  transition: transform 0.4s;
+}
+.book:hover {
+  transform: rotate(3deg);
+}
+.jacket {
+  border-radius: 6px;
+  border: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  padding: 6% 6% 6% 11%;
+  position: relative;
+  aspect-ratio: 4/5;
+  justify-content: space-between;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.jacket:before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 5%;
+  border-right: 1px solid currentColor;
+}
+.jacket > span {
+  font-weight: 800;
+  font-size: 4cqw;
+  letter-spacing: 0.12em;
+}
+.jacket svg {
+  width: 100%;
+  max-height: 54%;
+  overflow: visible;
+}
+.jacket b {
+  font: 700 11cqw/1 "Space Grotesk Variable";
+  letter-spacing: -0.06em;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.shelves {
+  padding-block: var(--gap);
+}
+.tools {
+  margin: 36px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-block: 1px solid;
+  padding: 16px 0;
+  font-weight: 700;
+}
+.tools > div {
+  display: flex;
+}
+.tools button {
+  padding: 12px;
+  border-radius: 7px;
+  transition: background 0.2s;
+}
+.tools [aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+.shelf {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.edition {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 100%;
+  background: #fffdf8;
+}
+.frame {
+  display: grid;
+  place-items: center;
+  background: #eae6dc;
+  padding: 9%;
+  border-bottom: 2px solid var(--ink);
+}
+.frame .jacket {
+  width: 68%;
+  box-shadow: 5px 6px var(--ink);
+  transform: rotate(-4deg);
+  transition: transform 0.24s;
+}
+article:nth-child(even) .frame .jacket {
+  transform: rotate(4deg);
+}
+.shelf .edition:hover .jacket {
+  transform: scale(1.04);
+}
+.blurb {
+  padding: clamp(20px, 2vw, 32px);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.library .blurb h3 {
+  font-size: clamp(25px, 2vw, 32px);
+  margin-bottom: 10px;
+}
+.blurb span {
+  font-weight: 600;
+}
+.library .blurb p {
+  font-weight: 400;
+  font-size: 17px;
+}
+.blurb .action {
+  margin-top: auto;
+}
+.shelf.rows {
+  grid-template-columns: 1fr;
+}
+.rows .edition {
+  display: grid;
+  grid-template-columns: minmax(125px, 23%) 1fr;
+}
+.rows .frame {
+  border: 0;
+}
+.feedback {
+  padding: 60px 0 110px;
+}
+.libraryEnd .btn {
+  margin-top: 32px;
+}
+@media (max-width: 1000px) {
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .directions > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .discovery,
+  .spot .wrap,
+  .libraryEnd .wrap {
+    grid-template-columns: 100%;
+    gap: 28px;
+  }
+  .library h1 {
+    font-size: clamp(37px, 12vw, 74px);
+  }
+  .libraryArt svg {
+    max-height: 175px;
+  }
+  .discovery form {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+  .discovery form svg {
+    width: 20px;
+  }
+  .book {
+    width: min(70%, 300px);
+  }
+  .libraryEnd svg:not(.lucide) {
+    max-height: 180px;
+  }
+  .directions button {
+    padding: 12px;
+    font-size: 13px;
+  }
+  .directions strong {
+    font-size: 19px;
+    gap: 4px;
+  }
+  .directions strong svg {
+    width: 17px;
+  }
+}
+@media (max-width: 610px) {
+  .shelf {
+    grid-template-columns: 100%;
+  }
+  .rows .edition {
+    grid-template-columns: 30% minmax(0, 1fr);
+  }
+  .rows .blurb {
+    padding: 14px;
+  }
+  .rows .blurb h3 {
+    font-size: 21px;
+  }
+  .rows .blurb p {
+    font-size: 15px;
+    margin: 10px 0;
+  }
+  .rows .jacket {
+    width: 90%;
+  }
+}

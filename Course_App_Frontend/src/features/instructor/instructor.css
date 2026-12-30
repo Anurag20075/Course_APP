@@ -1,0 +1,249 @@
+.teaching main {
+  min-height: 72vh;
+  overflow-wrap: anywhere;
+}
+.teachHero,
+.teachSplit,
+.teachPrompts {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.15fr 1fr;
+  gap: clamp(28px, 5vw, 80px);
+}
+.teachHero,
+.teachGuide {
+  padding-block: clamp(48px, 7vw, 112px);
+}
+.teaching h1 {
+  font-size: clamp(54px, 7.4vw, 115px);
+  letter-spacing: -0.07em;
+  line-height: 0.99;
+  outline: none;
+}
+.teaching em {
+  color: var(--orange);
+  font-style: normal;
+}
+.teaching p {
+  max-width: 44ch;
+}
+.teaching small {
+  display: block;
+  margin: 18px 0;
+  color: var(--green);
+  font-size: 14px;
+}
+.teachArt {
+  width: 100%;
+  max-height: 520px;
+}
+.teachActions,
+.teachActions button,
+.outcomePicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.teachActions {
+  gap: 24px;
+}
+.teachActions a:not(.btn),
+.teachActions button:not(.btn) {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.teachGuide {
+  background: var(--sage);
+}
+.teaching .teachGuide h2 {
+  font-size: clamp(38px, 4.5vw, 70px);
+}
+.teachPrompts {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 46px;
+  align-items: start;
+}
+.teachPrompts svg {
+  height: 60px;
+  width: 60px;
+  padding: 13px;
+  background: var(--yellow);
+  border: 2px solid;
+  border-radius: 12px;
+  margin-bottom: 23px;
+}
+.teachPrompts > div:nth-child(2) svg {
+  background: var(--orange);
+}
+.teachPrompts > div:last-child svg {
+  background: var(--paper);
+}
+.teachPrompts p {
+  margin-bottom: 0;
+}
+.teachBody {
+  padding-block: 26px var(--gap);
+}
+.teachBody > .action {
+  width: fit-content;
+}
+.teachSplit {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  margin-top: clamp(40px, 5vw, 78px);
+}
+.teachSplit h1 {
+  font-size: clamp(46px, 5.3vw, 82px);
+}
+.teachSplit h2 {
+  font-size: clamp(29px, 2.9vw, 46px);
+  margin-top: 20px;
+}
+.teachTip,
+.outcome,
+.teachDraft {
+  background: var(--yellow);
+  padding: clamp(24px, 3.3vw, 50px);
+  border: 2px solid var(--ink);
+  box-shadow: 6px 7px var(--ink);
+  border-radius: 14px;
+}
+.teachTip blockquote {
+  padding-block: 24px;
+  border-top: 1px solid;
+  font: 600 clamp(21px, 1.85vw, 30px)/1.28 "Space Grotesk Variable";
+  letter-spacing: -0.035em;
+}
+.teachTip .eyebrow,
+.teachTip p:last-child,
+.outcome p,
+.teachDraft p {
+  margin-bottom: 0;
+}
+.teachSplit textarea {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  resize: vertical;
+  min-height: 160px;
+  border: 1.5px solid;
+  border-radius: 12px;
+  background: #fffdf8;
+  padding: 20px;
+  font-size: 17px;
+  transition: box-shadow 0.2s;
+}
+.teachSplit textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 5px var(--sage);
+}
+.teachSplit textarea[aria-invalid="true"] {
+  border-color: #912f16;
+}
+.teachCounter {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 24px;
+  font-size: 14px;
+}
+.teachCounter span:last-child {
+  flex: none;
+}
+.teachCounter [role="alert"] {
+  color: #912f16;
+}
+.teachDraft,
+.outcome {
+  background: var(--sage);
+  margin: 24px 0 36px;
+}
+.teachDraft p {
+  white-space: pre-wrap;
+}
+.teachDraft h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.outcomePicker button {
+  border-radius: 8px;
+  padding: 10px 16px;
+  transition: background 0.2s;
+}
+.outcomePicker button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--green);
+}
+.state0 {
+  background: #fffdf8;
+}
+.state2 {
+  background: #ffe5d4;
+}
+@media (max-width: 800px) {
+  .teachHero,
+  .teachSplit,
+  .teachPrompts {
+    grid-template-columns: 100%;
+  }
+  .teachArt {
+    max-height: 300px;
+  }
+  .teachHero h1 {
+    font-size: clamp(49px, 12vw, 82px);
+  }
+  .teachPrompts svg {
+    margin-bottom: 12px;
+  }
+  .outcomePicker {
+    gap: 4px;
+  }
+  .outcomePicker button {
+    padding: 10px 7px;
+    font-size: 14px;
+  }
+  .teachSplit h1 {
+    font-size: clamp(36px, 10vw, 56px);
+  }
+}
+.teacherFeedback,
+.teacherPager {
+  padding: 22px 0;
+}
+.teacherPager {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.teacherPager button {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--sage);
+}
+.teaching button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.teaching summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.teaching .outcome details {
+  margin-top: 24px;
+}
+.pastApplications details {
+  margin-top: 22px;
+  border-top: 1px solid;
+  padding-top: 18px;
+}
+.pastApplications p {
+  white-space: pre-wrap;
+}
+.teaching .teachDraft p,
+.pastApplications p {
+  overflow-wrap: anywhere;
+}
+.teaching .teachSplit [role="alert"] {
+  color: #902e16;
+}

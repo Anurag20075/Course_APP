@@ -1,0 +1,201 @@
+.teacherDesk main {
+  padding: clamp(22px, 3vw, 48px) 0 var(--gap);
+}
+.deskHero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  background: var(--green);
+  color: var(--paper);
+  border-radius: 16px;
+  padding: clamp(26px, 4vw, 64px);
+  gap: 25px;
+  border: 2px solid var(--ink);
+  box-shadow: 6px 7px var(--ink);
+}
+.deskHero .teachArt {
+  max-height: 310px;
+}
+.teacherDesk .deskHero h1 {
+  font-size: clamp(46px, 6vw, 94px);
+}
+.deskHero .btn {
+  background: var(--yellow);
+  color: var(--green);
+  margin-top: 26px;
+}
+.deskHero .eyebrow {
+  color: var(--yellow);
+}
+.teachingStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 36px 0 clamp(52px, 6vw, 96px);
+}
+.teachingStats > div {
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--sage);
+  padding: clamp(18px, 2vw, 32px);
+}
+.teachingStats > div:first-child {
+  background: var(--yellow);
+}
+.teachingStats > div:nth-child(3) {
+  background: var(--orange);
+}
+.teachingStats > div:last-child {
+  background: #fffdf8;
+}
+.teacherDesk .teachingStats h2 {
+  font-size: clamp(19px, 1.65vw, 26px);
+  margin-top: 20px;
+  letter-spacing: -0.04em;
+}
+.teacherDesk .teachingStats strong {
+  font-size: clamp(40px, 4vw, 66px);
+  margin: 14px 0;
+}
+.teachingStats span {
+  font-size: 15px;
+  font-weight: 550;
+}
+.teacherTools,
+.teacherFilters,
+.teacherSearch,
+.courseFigures {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.teacherTools {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 22px 0;
+}
+.teacherDesk .teacherTools h2 {
+  font-size: clamp(36px, 4vw, 64px);
+}
+.teacherSearch {
+  position: relative;
+  width: min(100%, 370px);
+}
+.teacherSearch svg {
+  position: absolute;
+  left: 15px;
+  pointer-events: none;
+}
+.teacherSearch input {
+  padding: 14px 14px 14px 50px;
+  margin: 0;
+  background: #fffdf8;
+}
+.teacherFilters button {
+  border-radius: 8px;
+  padding: 10px 15px;
+  transition: background 0.18s;
+}
+.teacherFilters button:hover {
+  background: var(--sage);
+}
+.teacherFilters button[aria-pressed="true"] {
+  background: var(--yellow);
+}
+.studioCourses details {
+  border-top: 1px solid;
+}
+.studioCourses summary {
+  cursor: pointer;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) 34% auto;
+  gap: 26px;
+  align-items: center;
+  padding: 20px 8px;
+  transition: background 0.2s;
+}
+.studioCourses summary:hover {
+  background: #e9eee4;
+}
+.studioCourses summary::-webkit-details-marker {
+  display: none;
+}
+.studioCourses summary > svg,
+.teacherCover {
+  transition: transform 0.24s;
+}
+.studioCourses summary:hover .teacherCover {
+  transform: rotate(-5deg);
+}
+.studioCourses details[open] summary > svg {
+  transform: rotate(180deg);
+}
+.teacherCover .jacket {
+  box-shadow: 3px 4px var(--ink);
+}
+.publishFlag {
+  font-size: 13px;
+  padding: 4px 9px;
+  font-weight: 700;
+  background: var(--sage);
+  border-radius: 5px;
+}
+.publishFlag.DRAFT {
+  background: var(--yellow);
+}
+.teacherDesk .courseName strong {
+  margin: 12px 0 0;
+}
+.courseFigures {
+  justify-content: space-around;
+  font-size: 14px;
+}
+.courseFigures b {
+  display: block;
+  font-size: 24px;
+}
+.teacherDescription {
+  padding: 0 10px 26px;
+}
+.teacherDescription p {
+  max-width: 72ch;
+  white-space: pre-wrap;
+}
+@media (max-width: 1000px) {
+  .teachingStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .deskHero {
+    grid-template-columns: 100%;
+  }
+  .deskHero .teachArt {
+    display: none;
+  }
+  .teachingStats {
+    gap: 10px;
+  }
+  .teachingStats > div {
+    padding: 14px;
+  }
+  .teacherDesk .deskHero h1 {
+    font-size: clamp(38px, 11vw, 64px);
+  }
+  .studioCourses summary {
+    grid-template-columns: 60px minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+  .courseFigures {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-content: space-between;
+  }
+  .teacherFilters {
+    gap: 4px;
+  }
+  .teacherFilters button {
+    padding: 10px;
+  }
+}

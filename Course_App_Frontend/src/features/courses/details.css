@@ -1,0 +1,199 @@
+.detailsPage .byline,
+.totals,
+.totals span,
+.enrollActions,
+.enrollActions > span,
+.enrollActions > a,
+.chapterRow li a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.detailsPage .byline {
+  margin-block: 24px;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 18px;
+}
+.byline span,
+.portrait span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--green);
+  font-family: "Space Grotesk Variable";
+  font-weight: 700;
+}
+.byline span {
+  height: 38px;
+  width: 38px;
+  flex: none;
+}
+.totals,
+.enrollActions {
+  flex-wrap: wrap;
+  gap: 18px 30px;
+}
+.totals svg {
+  width: 19px;
+  color: var(--yellow);
+}
+.enrollActions {
+  margin-top: 32px;
+}
+.enrollActions > a:not(.btn):hover,
+.byline:hover {
+  text-decoration: underline;
+}
+.detailsPage .book {
+  max-width: 325px;
+}
+.detailBody {
+  padding-block: var(--gap);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 32%);
+  align-items: start;
+  gap: 7%;
+}
+.library .detailBody h2 {
+  font-size: clamp(36px, 3.8vw, 60px);
+}
+.detailBody .about p {
+  white-space: pre-line;
+  max-width: 65ch;
+  line-height: 1.7;
+  margin: 24px 0 clamp(48px, 6vw, 88px);
+}
+#curriculum,
+#instructor {
+  scroll-margin-top: 38px;
+}
+#instructor {
+  padding: clamp(24px, 3vw, 50px);
+  background: var(--sage);
+  border: 2px solid var(--ink);
+  box-shadow: 6px 7px var(--ink);
+  border-radius: 15px;
+}
+.library #instructor h2 {
+  font-size: clamp(30px, 2.8vw, 46px);
+  margin-bottom: 24px;
+}
+.portrait {
+  position: relative;
+  width: 120px;
+  margin: 38px 0 26px;
+}
+.portrait span {
+  height: 120px;
+  font-size: 68px;
+  border: 2px solid;
+  box-shadow: 5px 4px;
+}
+.portrait b {
+  position: absolute;
+  right: -20px;
+  top: -24px;
+  color: var(--orange);
+  font-size: 56px;
+  transform: rotate(14deg);
+}
+.chapters {
+  margin-top: 32px;
+  border-top: 1px solid;
+}
+.chapterRow {
+  border-bottom: 1px solid;
+}
+.chapterRow button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(12px, 2vw, 26px);
+  width: 100%;
+  text-align: left;
+  padding: 24px 0;
+  font-size: clamp(20px, 1.9vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+.chapterNo {
+  font-size: 16px;
+  background: var(--sage);
+  border: 1px solid;
+  border-radius: 9px;
+  padding: 12px;
+  transition: background 0.2s;
+}
+.chapterRow button:is(:hover, [aria-expanded="true"]) .chapterNo {
+  background: var(--yellow);
+}
+.chapterRow button svg {
+  transition: transform 0.22s;
+}
+.chapterRow button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.lessonCount {
+  display: block;
+  font: 500 15px "DM Sans Variable";
+  margin-top: 6px;
+  letter-spacing: 0;
+}
+.chapterRow ol {
+  overflow: hidden;
+}
+.chapterRow li {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 16px 4px;
+  border-top: 1px solid #233d3126;
+  font-weight: 650;
+}
+.chapterRow li > svg,
+.detailBody .action svg {
+  flex: none;
+}
+.chapterRow li p {
+  font-size: 16px;
+  margin: 8px 0;
+  font-weight: 400;
+  white-space: pre-line;
+}
+.chapterRow li a {
+  margin-top: 10px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.learningProgress {
+  padding: 24px;
+  background: var(--sage);
+  border-radius: 12px;
+  margin-top: 28px;
+}
+.learningProgress progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--green);
+  margin-top: 12px;
+}
+.detailsPage .spot :focus-visible {
+  outline-color: var(--paper);
+}
+@media (max-width: 820px) {
+  .detailBody {
+    grid-template-columns: 100%;
+    gap: 56px;
+  }
+  .detailsPage .book {
+    max-width: 220px;
+  }
+  .detailsPage .spot .wrap {
+    padding-block: 40px;
+  }
+  .detailsPage .byline {
+    font-size: 16px;
+  }
+}

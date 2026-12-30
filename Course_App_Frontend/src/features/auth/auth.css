@@ -1,0 +1,170 @@
+.auth aside {
+  padding: clamp(28px, 5vh, 72px) 4.5vw;
+  justify-content: flex-start;
+  gap: 32px;
+}
+.story {
+  margin: auto;
+}
+.story .art {
+  max-height: min(47vh, 540px);
+  margin: auto;
+}
+.story h2,
+.auth section h1 {
+  font-size: clamp(38px, 4.35vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -0.065em;
+}
+.story h2 {
+  margin-top: clamp(20px, 4vh, 64px);
+}
+.story h2 span {
+  color: var(--yellow);
+}
+.signup .story h2 span {
+  color: inherit;
+  text-decoration: underline var(--orange) 5px;
+  text-underline-offset: 8px;
+}
+.story p {
+  margin: 20px 0 0;
+  font-size: clamp(17px, 1.35vw, 23px);
+}
+.auth section {
+  width: min(82%, 520px);
+  padding: clamp(26px, 4vh, 58px) 0;
+}
+.back,
+.chapter,
+.fieldTitle,
+.fieldTitle span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.back {
+  width: fit-content;
+  font-size: 15px;
+  margin-bottom: clamp(30px, 7vh, 90px);
+}
+.signup .back {
+  margin-bottom: clamp(24px, 3.5vh, 52px);
+}
+.back svg {
+  transition: transform 0.2s;
+}
+.back:hover svg {
+  transform: translateX(-4px);
+}
+.chapter {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 800;
+  margin-bottom: 13px;
+}
+.chapter span {
+  font-size: 26px;
+  color: var(--orange);
+  line-height: 1;
+}
+.auth h1 span {
+  color: var(--orange);
+}
+.auth section h1 {
+  font-size: clamp(36px, 4.05vw, 57px);
+}
+.auth form p {
+  margin: 12px 0 clamp(22px, 4vh, 40px);
+  font-size: clamp(16px, 1.3vw, 20px);
+}
+.field {
+  margin-bottom: clamp(15px, 2.4vh, 26px);
+}
+.fieldTitle {
+  justify-content: space-between;
+  font-size: 15px;
+}
+.fieldTitle span {
+  font-size: 13px;
+  gap: 4px;
+  font-weight: 700;
+}
+.auth input {
+  padding: 15px 48px;
+  background: #fffdf8;
+  border: 1.5px solid #637267;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.auth input::placeholder {
+  color: #69736c;
+}
+.auth input:focus {
+  border-color: var(--green);
+}
+.auth input[aria-invalid="true"] {
+  border-color: #982f15;
+}
+.fieldIcon {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.field button:hover {
+  color: #97502e;
+}
+.auth .btn {
+  justify-content: space-between;
+  padding: 17px 24px;
+  transition:
+    translate 0.18s,
+    box-shadow 0.18s;
+}
+.auth form > div[role="status"]:not(:empty) {
+  padding: 14px;
+  background: var(--sage);
+  border-radius: 9px;
+  margin-top: 16px;
+}
+.switchAuth {
+  text-align: center;
+  margin-top: 26px;
+}
+.switchAuth a {
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+  transition: text-underline-offset 0.2s;
+}
+.switchAuth a:hover {
+  text-underline-offset: 2px;
+}
+.auth :is(button, a):focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 4px;
+}
+@media (max-width: 767px) {
+  .auth aside {
+    padding: 22px 6%;
+  }
+  .auth section {
+    width: min(88%, 520px);
+  }
+  .auth section h1 {
+    font-size: clamp(31px, 10vw, 54px);
+  }
+  .auth .back {
+    margin-bottom: 28px;
+  }
+  .auth input {
+    padding-block: 13px;
+  }
+  .switchAuth {
+    font-size: 15px;
+  }
+}

@@ -10,6 +10,19 @@ public final class AccountDto {
     private AccountDto() {}
 
     public record EditProfile(@NotBlank @Size(max = 120) String displayName, @Size(max = 1000) String bio) {}
+    public record ChangePassword(@NotBlank @Size(max = 72) String currentPassword,
+                                 @NotBlank @Size(min = 8, max = 72) String newPassword) {
+        @AssertTrue
+        public boolean isWithinPasswordLimit() {
+            return fits(currentPassword) && fits(newPassword);
+        }
+
+        private static boolean fits(String value) {
+            return value == null || value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
+        }
+
+        @Override public String toString() { return "ChangePassword[redacted]"; }
+    }
     public record Apply(@NotBlank @Size(max = 2000) String motivation) {}
     public record Review(@NotNull Decision decision, @Size(max = 500) String feedback) {}
     public enum Decision { APPROVED, REJECTED }

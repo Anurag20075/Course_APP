@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,6 +22,20 @@ public class AccountService {
     private final UserRepository users;
     private final ApplicationRepository applications;
     private final StatusEventRepository events;
+    private final PasswordEncoder passwords;
+
+    @Transactional
+    public void changePassword(ChangePassword request, Principal principal) {
+        var user = current(principal, true);
+        if (!passwords.matches(request.currentPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Incorrect current password");
+        }
+        if (request.currentPassword().equals(request.newPassword())) {
+            throw conflict("Choose a different password");
+        }
+        user.setPassword(passwords.encode(request.newPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
+    }
 
     public Profile me(Principal principal) {
         return profile(current(principal, false));

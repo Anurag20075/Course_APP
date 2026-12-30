@@ -23,6 +23,12 @@ public class AccountController {
         return service.edit(request, principal);
     }
 
+    @PutMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@Valid @RequestBody ChangePassword request, Principal principal) {
+        service.changePassword(request, principal);
+    }
+
     @PostMapping("/me/instructor-applications")
     @ResponseStatus(HttpStatus.CREATED)
     public Application apply(@Valid @RequestBody Apply request, Principal principal) {

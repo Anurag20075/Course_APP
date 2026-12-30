@@ -290,6 +290,38 @@ class CourseAppApplicationTests {
              "instructor":"Someone else","instructorId":99,"status":"PUBLISHED"}
             """;
 
+    @Test
+    void passwordChangeRevokesPreviousTokenAndRequiresCurrentPassword() throws Exception {
+        var learner = account(7, Role.STUDENT);
+        learner.setPassword(encoder.encode("sample-pass"));
+        var token = bearer(learner);
+        when(users.findForUpdateByEmail(learner.getEmail())).thenReturn(Optional.of(learner));
+        var body = """
+                {"currentPassword":"sample-pass","newPassword":"updated-pass"}
+                """;
+        mvc.perform(put("/me/password").contentType("application/json").content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/me/password").header("Authorization", token).contentType("application/json")
+                .content(body.replace("sample-pass", "incorrect")))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/me/password").header("Authorization", token).contentType("application/json")
+                .content(body.replace("updated-pass", "sample-pass")))
+                .andExpect(status().isConflict());
+        for (String invalid : List.of("short", "界".repeat(25))) {
+            mvc.perform(put("/me/password").header("Authorization", token).contentType("application/json")
+                    .content(body.replace("updated-pass", invalid)))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(put("/me/password").header("Authorization", token).contentType("application/json")
+                .content(body)).andExpect(status().isNoContent());
+        org.junit.jupiter.api.Assertions.assertTrue(encoder.matches("updated-pass", learner.getPassword()));
+        mvc.perform(get("/me").header("Authorization", token)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/auth/login").contentType("application/json")
+                .content("""
+                        {"email":"user7@example.org","password":"updated-pass"}
+                        """)).andExpect(status().isOk());
+    }
+
     private UserEntity account(long id, Role role) {
         UserEntity user = new UserEntity();
         user.setId(id);

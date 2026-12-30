@@ -12,7 +12,8 @@ import org.springframework.web.server.ResponseStatusException;
 class AccountServiceTests {
     private final UserRepository users = mock(UserRepository.class);
     private final ApplicationRepository applications = mock(ApplicationRepository.class);
-    private final AccountService service = new AccountService(users, applications, mock(StatusEventRepository.class));
+    private final AccountService service = new AccountService(users, applications, mock(StatusEventRepository.class),
+            mock(org.springframework.security.crypto.password.PasswordEncoder.class));
     private final UserEntity student = new UserEntity();
     private final AccountDto.Review approval = new AccountDto.Review(AccountDto.Decision.APPROVED, "Approved");
 

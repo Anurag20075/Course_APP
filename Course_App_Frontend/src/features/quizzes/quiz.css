@@ -1,0 +1,302 @@
+.quizPage main {
+  min-height: 72vh;
+  padding: 32px 0 var(--gap);
+  overflow-wrap: anywhere;
+}
+.quizBack {
+  width: fit-content;
+  margin-bottom: 32px;
+}
+.quizBanner,
+.quizIntro,
+.quizWork {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 4vw, 64px);
+}
+.quizBanner {
+  background: var(--green);
+  color: var(--paper);
+  padding: clamp(26px, 5vw, 74px);
+  border-radius: 16px;
+  border: 2px solid var(--ink);
+  box-shadow: 6px 7px var(--ink);
+  margin-bottom: 48px;
+}
+.quizBanner h1 {
+  font-size: clamp(40px, 5.5vw, 88px);
+}
+.quizBanner h1 span {
+  color: var(--orange);
+}
+.quizBanner .eyebrow {
+  color: var(--yellow);
+}
+.quizBanner .btn,
+.questionMap button[aria-current] {
+  background: var(--yellow);
+  color: var(--green);
+}
+.quizBanner > svg {
+  width: 100%;
+  max-height: 260px;
+}
+.quizFacts,
+.quizRow,
+.quizActions,
+.quizActions button,
+.reviewLink,
+.reviewRow,
+.quizOption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quizFacts,
+.quizRow,
+.quizActions {
+  flex-wrap: wrap;
+  gap: 18px 30px;
+}
+.quizFacts {
+  margin: 32px 0;
+}
+.quizFacts b {
+  display: block;
+  font: 700 30px "Space Grotesk Variable";
+}
+.quizIntro {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: start;
+}
+.quizPage h2 {
+  font-size: clamp(29px, 2.7vw, 44px);
+  line-height: 1.15;
+  outline: none;
+}
+.quizIntro ol {
+  list-style: decimal;
+  padding-left: 22px;
+  margin-top: 24px;
+}
+.quizIntro li {
+  margin-bottom: 14px;
+  font-size: 17px;
+}
+.quizRow,
+.reviewRow {
+  justify-content: space-between;
+  padding: 24px 8px;
+  border-bottom: 1px solid;
+  text-align: left;
+  width: 100%;
+  transition: background 0.18s;
+}
+.quizRow > div {
+  flex: 1;
+  min-width: min(100%, 180px);
+}
+.quizRow .eyebrow {
+  margin-bottom: 6px;
+}
+.quizRow time {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+.quizHistory {
+  margin-top: 54px;
+}
+.quizIntro .quizHistory {
+  margin-top: 0;
+}
+.quizHistory h2 {
+  margin-bottom: 14px;
+}
+.quizRow[aria-current],
+.quizRow:hover,
+.reviewRow:hover {
+  background: var(--sage);
+}
+.quizWork {
+  grid-template-columns: minmax(250px, 30%) minmax(0, 1fr);
+  align-items: start;
+}
+.quizRail,
+.quizSheet {
+  padding: clamp(22px, 3vw, 48px);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+}
+.quizRail {
+  background: var(--sage);
+}
+.quizRail h1 {
+  font-size: clamp(25px, 2.4vw, 38px);
+}
+.quizRail p {
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+.answerTrack {
+  background: var(--paper);
+  height: 8px;
+}
+.answerTrack > div {
+  height: 100%;
+  background: var(--green);
+  transform-origin: left;
+}
+.questionMap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 24px 0;
+  max-height: 245px;
+  overflow: auto;
+  padding: 5px;
+}
+.questionMap button {
+  background: var(--paper);
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  transition: background 0.18s;
+}
+.questionMap .filled {
+  background: var(--green);
+  color: var(--paper);
+}
+.questionMap button[aria-current] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.quizSheet {
+  box-shadow: 6px 7px var(--ink);
+  background: #fffdf8;
+}
+.quizSheet fieldset {
+  margin: 30px 0;
+  min-width: 0;
+}
+.quizOption {
+  position: relative;
+  padding: 16px;
+  border: 1.5px solid;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  transition:
+    background 0.18s,
+    box-shadow 0.18s;
+  font-size: 17px;
+}
+.quizOption input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+}
+.quizOption span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  background: var(--sage);
+  border-radius: 6px;
+}
+.quizOption:focus-within {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+.quizOption:hover {
+  background: var(--paper);
+}
+.quizOption:has(:checked) {
+  background: var(--yellow);
+  box-shadow: 3px 3px var(--ink);
+}
+.quizOption:has(:checked) span {
+  background: var(--green);
+  color: white;
+}
+.quizActions {
+  justify-content: space-between;
+  margin-top: 32px;
+}
+.reviewRow b {
+  display: block;
+  margin-top: 7px;
+  font-weight: 500;
+}
+.quizPage button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.quizPage [role="alert"] {
+  padding: 20px;
+  background: var(--sage);
+  color: var(--green);
+  margin: 20px 0;
+  border-radius: 9px;
+}
+.quizPage [role="alert"] a {
+  text-decoration: underline;
+}
+.scoreWheel {
+  width: min(100%, 260px);
+  position: relative;
+  margin: auto;
+}
+.scoreWheel svg {
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 9;
+}
+.scoreWheel b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 clamp(38px, 5vw, 70px) "Space Grotesk Variable";
+}
+@media (max-width: 820px) {
+  .quizBanner,
+  .quizIntro,
+  .quizWork {
+    grid-template-columns: 100%;
+  }
+  .quizBanner > svg,
+  .scoreWheel {
+    max-height: 160px;
+    max-width: 180px;
+    margin: auto;
+  }
+  .quizActions {
+    gap: 10px;
+  }
+  .quizActions .btn {
+    padding: 13px 15px;
+  }
+  .questionMap {
+    flex-wrap: nowrap;
+    overflow: auto;
+    margin: 10px 0;
+  }
+  .questionMap button {
+    flex: none;
+  }
+  .quizRail p {
+    margin: 8px 0;
+  }
+  .quizRow {
+    gap: 12px;
+  }
+  .quizRail .eyebrow {
+    margin-bottom: 8px;
+  }
+}

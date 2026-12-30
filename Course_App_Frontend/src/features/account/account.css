@@ -1,0 +1,243 @@
+.account main {
+  min-height: 75vh;
+  overflow-wrap: anywhere;
+}
+.accountGrid {
+  display: grid;
+  grid-template-columns: minmax(240px, 29%) minmax(0, 1fr);
+  gap: clamp(36px, 7vw, 116px);
+  padding-block: clamp(42px, 6vw, 92px) var(--gap);
+  align-items: start;
+}
+.accountGrid section {
+  max-width: 820px;
+  width: 100%;
+}
+.accountSide {
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 6px 7px var(--ink);
+  overflow: hidden;
+}
+.accountBadge {
+  background: var(--green);
+  color: var(--paper);
+  padding: clamp(24px, 3vw, 48px);
+}
+.monogram {
+  width: 100px;
+  height: 100px;
+  background: var(--yellow);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 700 54px "Space Grotesk Variable";
+  color: var(--green);
+  position: relative;
+  margin-bottom: 28px;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px var(--ink);
+}
+.monogram span {
+  position: absolute;
+  color: var(--orange);
+  right: -18px;
+  top: -18px;
+  transform: rotate(12deg);
+  transition: transform 0.35s;
+}
+.accountBadge:hover .monogram span {
+  transform: rotate(42deg);
+}
+.accountSide a,
+.acctRow,
+.acctActions,
+.account dl div,
+.acctField label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.accountSide a {
+  padding: 20px;
+  border-top: 1px solid;
+  transition: background 0.2s;
+}
+.accountSide a:hover,
+.acctRow:hover {
+  background: var(--sage);
+}
+.accountSide a.active {
+  background: var(--yellow);
+}
+.accountSide a:focus-visible {
+  outline-offset: -4px;
+}
+.account h1 {
+  font-size: clamp(40px, 5.6vw, 86px);
+  margin-bottom: 36px;
+  line-height: 1;
+}
+.account h1 span {
+  color: var(--orange);
+}
+.bioBlock {
+  border-radius: 14px;
+  background: var(--sage);
+  padding: clamp(24px, 3vw, 46px);
+  margin-bottom: 24px;
+}
+.account .bioBlock h2 {
+  font-size: clamp(30px, 3vw, 48px);
+}
+.bioBlock p {
+  white-space: pre-wrap;
+}
+.account dl div,
+.acctRow {
+  justify-content: space-between;
+  padding: 22px 0;
+  border-bottom: 1px solid;
+}
+.account dd {
+  font-weight: 700;
+  text-align: right;
+  min-width: 0;
+}
+.account dt {
+  flex: none;
+}
+.acctRow {
+  width: 100%;
+  padding-inline: 12px;
+  text-align: left;
+  font-weight: 450;
+  transition: background 0.18s;
+}
+.acctRow svg,
+.accountSide svg {
+  flex: none;
+}
+.account .acctRow strong {
+  font-size: 23px;
+}
+.acctRow input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--green);
+}
+.acctField {
+  margin: 24px 0;
+}
+.acctField label {
+  justify-content: space-between;
+}
+.acctField label span,
+.acctHint {
+  font-size: 14px;
+  font-weight: 500;
+}
+.acctHint {
+  margin-top: -16px;
+}
+.acctField input,
+.acctField textarea {
+  display: block;
+  background: #fffef9;
+  border: 1px solid;
+  border-radius: 10px;
+  width: 100%;
+  padding: 15px;
+  margin-top: 8px;
+  font-size: 17px;
+  transition: box-shadow 0.2s;
+}
+.acctField .relative input {
+  padding-right: 54px;
+}
+.acctField textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 5px var(--sage);
+}
+.acctField button {
+  position: absolute;
+  right: 0;
+  inset-block: 0;
+  padding-inline: 16px;
+}
+.acctActions {
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 32px;
+}
+.account [role="alert"],
+.account [role="status"] {
+  padding: 15px;
+  background: var(--sage);
+  border-radius: 8px;
+  margin: 18px 0;
+}
+.account [role="alert"] {
+  color: #852511;
+  background: #ffeadc;
+}
+.account button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+@media (max-width: 800px) {
+  .accountGrid {
+    grid-template-columns: 100%;
+    padding-top: 18px;
+  }
+  .accountSide [role="navigation"] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .accountSide a {
+    font-size: 14px;
+    padding: 14px 8px;
+    gap: 6px;
+  }
+  .accountSide a svg {
+    width: 17px;
+  }
+  .accountBadge {
+    padding: 18px 16px 18px 98px;
+    position: relative;
+    min-height: 94px;
+  }
+  .monogram {
+    width: 54px;
+    height: 54px;
+    font-size: 28px;
+    position: absolute;
+    left: 18px;
+    top: 18px;
+  }
+  .monogram span {
+    right: -10px;
+    top: -10px;
+  }
+  .account h1 {
+    margin-bottom: 22px;
+  }
+  .account dl div {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .account dd {
+    text-align: left;
+  }
+}
+:root[data-less-motion] *,
+:root[data-less-motion] *::before,
+:root[data-less-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+:root[data-less-motion] .strip button {
+  display: none;
+}
